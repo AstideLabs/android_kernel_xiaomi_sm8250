@@ -3,8 +3,8 @@ name: Build Kernel
 # 用法：
 #   1. Actions -> Build Kernel -> Run workflow
 #   2. defconfig 填 vendor/kona-perf_defconfig（sm8250 kona 性能版）
-#   3. ksu 选 kernelsu / none；ksu_ref 填 KernelSU 的分支或标签
-#      （官方 KernelSU 从 v1.0 起不再支持非 GKI，4.19 请用 v0.9.5）
+#   3. ksu 选 kernelsu / none；ksu_ref 填 KernelSU 的分支或标签（默认 main，构建时拉取该分支最新代码）
+#      （官方 KernelSU 从 v1.0 起不再支持非 GKI，4.19 若 main 构建失败请改用 v0.9.5）
 #   4. device_codename 填 AnyKernel3 校验的设备代号（umi/lmi/cmi/cas...），留空则不校验
 #
 # 产物：
@@ -27,9 +27,9 @@ on:
           - none
         default: kernelsu
       ksu_ref:
-        description: "KernelSU 分支/标签（tiann/KernelSU）。4.19 非 GKI 仅 v0.9.5 及更早可用"
+        description: "KernelSU 分支/标签（tiann/KernelSU），默认 main 即构建时拉取最新分支代码"
         required: false
-        default: v0.9.5
+        default: main
       device_codename:
         description: "AnyKernel3 设备代号，如 umi / lmi / cmi / cas；留空则不校验设备"
         required: false
@@ -111,7 +111,7 @@ jobs:
           KSU_REF_INPUT: ${{ inputs.ksu_ref }}
         run: |
           set -euo pipefail
-          ref="${KSU_REF_INPUT:-v0.9.5}"
+          ref="${KSU_REF_INPUT:-main}"
           if [[ "$ref" =~ ^v[0-9] ]]; then
             setup_url="https://raw.githubusercontent.com/${KSU_REPO}/${ref}/kernel/setup.sh"
           else
@@ -209,7 +209,7 @@ jobs:
           suffix="${BUILD_NAME:-${GITHUB_SHA::8}}"
           suffix="$(echo "$suffix" | tr ' /' '--')"
           if [[ "$KSU_INPUT" == "kernelsu" ]]; then
-            ksu_tag="KSU-$(echo "${KSU_REF_INPUT:-v0.9.5}" | tr '/' '-')"
+            ksu_tag="KSU-$(echo "${KSU_REF_INPUT:-main}" | tr '/' '-')"
           else
             ksu_tag="stock"
           fi
@@ -276,7 +276,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/manager
-          ref="${KSU_REF_INPUT:-v0.9.5}"
+          ref="${KSU_REF_INPUT:-main}"
           if [[ "$ref" =~ ^v[0-9] ]] && gh release view "$ref" --repo "$KSU_REPO" >/dev/null 2>&1; then
             echo "下载 KernelSU ${ref} 对应管理器"
             gh release download "$ref" --repo "$KSU_REPO" --pattern '*.apk' \
@@ -322,7 +322,7 @@ jobs:
           DEVICE_INPUT: ${{ inputs.device_codename }}
         run: |
           set -euo pipefail
-          ref="${KSU_REF_INPUT:-v0.9.5}"
+          ref="${KSU_REF_INPUT:-main}"
           {
             echo "## Kernel build"
             echo ""

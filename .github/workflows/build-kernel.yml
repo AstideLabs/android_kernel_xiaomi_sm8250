@@ -1,0 +1,350 @@
+name: Build Kernel
+
+# 用法：
+#   1. Actions -> Build Kernel -> Run workflow
+#   2. defconfig 填 vendor/kona-perf_defconfig（sm8250 kona 性能版）
+#   3. ksu 选 kernelsu / none；ksu_ref 填 KernelSU 的分支或标签
+#      （官方 KernelSU 从 v1.0 起不再支持非 GKI，4.19 请用 v0.9.5）
+#   4. device_codename 填 AnyKernel3 校验的设备代号（umi/lmi/cmi/cas...），留空则不校验
+#
+# 产物：
+#   - AnyKernel3 刷机包（含 Image.gz）
+#   - 对应版本的 KernelSU 管理器 APK
+#   - Image / Image.gz / System.map / kernel.config / dtb.tar.gz
+
+on:
+  workflow_dispatch:
+    inputs:
+      defconfig:
+        description: "defconfig 路径（相对 arch/arm64/configs），如 vendor/kona-perf_defconfig"
+        required: true
+        default: vendor/kona-perf_defconfig
+      ksu:
+        description: "是否集成 KernelSU（none = 原版内核）"
+        type: choice
+        options:
+          - kernelsu
+          - none
+        default: kernelsu
+      ksu_ref:
+        description: "KernelSU 分支/标签（tiann/KernelSU）。4.19 非 GKI 仅 v0.9.5 及更早可用"
+        required: false
+        default: v0.9.5
+      device_codename:
+        description: "AnyKernel3 设备代号，如 umi / lmi / cmi / cas；留空则不校验设备"
+        required: false
+        default: ""
+      build_name:
+        description: "产物名备注（可选）"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: kernel-${{ github.ref }}-${{ github.event.inputs.defconfig }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ inputs.defconfig }} / KSU=${{ inputs.ksu }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    env:
+      ARCH: arm64
+      SUBARCH: arm64
+      CROSS_COMPILE: aarch64-linux-gnu-
+      CLANG_TRIPLE: aarch64-linux-gnu-
+      KSU_REPO: tiann/KernelSU
+      TOOLCHAIN_DIR: ${{ github.workspace }}/toolchain
+
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Free disk space
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo apt-get clean
+          df -h /
+
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            build-essential bc bison flex libssl-dev libelf-dev cpio kmod \
+            rsync zip unzip lz4 zstd xz-utils python3 git curl wget \
+            ca-certificates
+
+      - name: Download prebuilt Clang (r416183b)
+        run: |
+          set -euo pipefail
+          CLANG_URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android12-release/clang-r416183b.tar.gz"
+          MIRROR_URL="https://codeload.github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b/tar.gz/refs/heads/lineage-20.0"
+          mkdir -p "$TOOLCHAIN_DIR/clang"
+          strip=0
+          if ! curl -fsSL "$CLANG_URL" -o "$RUNNER_TEMP/clang.tar.gz"; then
+            echo "::warning::AOSP Clang 下载失败，改用 LineageOS 镜像"
+            curl -fsSL "$MIRROR_URL" -o "$RUNNER_TEMP/clang.tar.gz"
+            strip=1
+          fi
+          tar -xzf "$RUNNER_TEMP/clang.tar.gz" -C "$TOOLCHAIN_DIR/clang" \
+            --strip-components="$strip"
+          echo "$TOOLCHAIN_DIR/clang/bin" >> "$GITHUB_PATH"
+          test -x "$TOOLCHAIN_DIR/clang/bin/clang"
+          "$TOOLCHAIN_DIR/clang/bin/clang" --version | head -n 3
+          "$TOOLCHAIN_DIR/clang/bin/ld.lld" --version
+
+      - name: Integrate KernelSU
+        if: inputs.ksu == 'kernelsu'
+        env:
+          KSU_REF_INPUT: ${{ inputs.ksu_ref }}
+        run: |
+          set -euo pipefail
+          ref="${KSU_REF_INPUT:-v0.9.5}"
+          if [[ "$ref" =~ ^v[0-9] ]]; then
+            setup_url="https://raw.githubusercontent.com/${KSU_REPO}/${ref}/kernel/setup.sh"
+          else
+            setup_url="https://raw.githubusercontent.com/${KSU_REPO}/main/kernel/setup.sh"
+          fi
+          echo "::group::KernelSU setup (${ref})"
+          curl -fsSL "$setup_url" | bash -s -- "$ref"
+          echo "::endgroup::"
+          test -L drivers/kernelsu || { echo "::error::KernelSU 集成失败：drivers/kernelsu 不存在"; exit 1; }
+          ls -l drivers/kernelsu
+
+      - name: Configure kernel (cgroup v2 + KernelSU)
+        env:
+          DEFCONFIG_INPUT: ${{ inputs.defconfig }}
+          KSU_INPUT: ${{ inputs.ksu }}
+        run: |
+          set -euo pipefail
+          DEFCONFIG="$DEFCONFIG_INPUT"
+          make_args=(O=out ARCH=arm64 LLVM=1
+                     CROSS_COMPILE="$CROSS_COMPILE"
+                     CLANG_TRIPLE="$CLANG_TRIPLE")
+
+          rm -rf out
+          make "${make_args[@]}" "$DEFCONFIG"
+
+          # 强制启用 cgroup v2 所需配置
+          cat .github/config/cgroupv2.config >> out/.config
+
+          # KernelSU 配置（kprobe 集成方式，无需改动内核源码）
+          if [[ "$KSU_INPUT" == "kernelsu" ]]; then
+            printf '%s\n' \
+              'CONFIG_KSU=y' \
+              'CONFIG_KSU_DEBUG=n' \
+              'CONFIG_OVERLAY_FS=y' \
+              'CONFIG_KPROBES=y' \
+              'CONFIG_KPROBE_EVENTS=y' \
+              'CONFIG_KRETPROBES=y' >> out/.config
+          fi
+
+          make "${make_args[@]}" olddefconfig
+
+      - name: Verify cgroup v2 & KernelSU config
+        env:
+          KSU_INPUT: ${{ inputs.ksu }}
+        run: |
+          set -euo pipefail
+          fail=0
+          required=(CGROUPS CGROUP_SCHED CPUSETS MEMCG MEMCG_SWAP BLK_CGROUP \
+                    CGROUP_CPUACCT CGROUP_FREEZER CGROUP_PIDS CGROUP_BPF \
+                    CGROUP_DEVICE CGROUP_NET_CLASSID CGROUP_NET_PRIO PSI)
+          for opt in "${required[@]}"; do
+            if grep -qx "CONFIG_${opt}=y" out/.config; then
+              echo "OK   CONFIG_${opt}=y"
+            else
+              echo "::error::CONFIG_${opt}=y 未生效，cgroup v2 支持不完整"
+              fail=1
+            fi
+          done
+
+          if [[ "$KSU_INPUT" == "kernelsu" ]]; then
+            for opt in KSU KPROBES KPROBE_EVENTS; do
+              if grep -qx "CONFIG_${opt}=y" out/.config; then
+                echo "OK   CONFIG_${opt}=y"
+              else
+                echo "::error::CONFIG_${opt}=y 未生效，KernelSU 未编译进内核"
+                fail=1
+              fi
+            done
+            [[ -L drivers/kernelsu ]] || { echo "::error::drivers/kernelsu 符号链接丢失"; fail=1; }
+          fi
+
+          exit "$fail"
+
+      - name: Build kernel
+        run: |
+          set -euo pipefail
+          make O=out ARCH=arm64 LLVM=1 \
+               CROSS_COMPILE="$CROSS_COMPILE" CLANG_TRIPLE="$CLANG_TRIPLE" \
+               -j"$(nproc)" 2>&1 | tee build.log
+
+          ls -lh out/arch/arm64/boot/Image out/arch/arm64/boot/Image.gz out/System.map
+
+      - name: Package AnyKernel3 zip
+        env:
+          DEVICE: ${{ inputs.device_codename }}
+          BUILD_NAME: ${{ inputs.build_name }}
+          DEFCONFIG_INPUT: ${{ inputs.defconfig }}
+          KSU_INPUT: ${{ inputs.ksu }}
+          KSU_REF_INPUT: ${{ inputs.ksu_ref }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+
+          safe_defconfig="$(echo "$DEFCONFIG_INPUT" | tr '/' '-')"
+          suffix="${BUILD_NAME:-${GITHUB_SHA::8}}"
+          suffix="$(echo "$suffix" | tr ' /' '--')"
+          if [[ "$KSU_INPUT" == "kernelsu" ]]; then
+            ksu_tag="KSU-$(echo "${KSU_REF_INPUT:-v0.9.5}" | tr '/' '-')"
+          else
+            ksu_tag="stock"
+          fi
+          zip_name="Kernel-${safe_defconfig}-${ksu_tag}-${suffix}.zip"
+
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git ak3
+          rm -rf ak3/.git ak3/README.md
+          cp out/arch/arm64/boot/Image.gz ak3/Image.gz
+
+          if [[ -n "$DEVICE" ]]; then
+            do_devicecheck=1
+            device_line="device.name1=${DEVICE}"
+          else
+            do_devicecheck=0
+            device_line="device.name1="
+            echo "::warning::未指定 device_codename，已关闭 AnyKernel3 设备校验"
+          fi
+
+          cat > ak3/anykernel.sh <<EOF
+          ### AnyKernel3 Ramdisk Mod Script
+          ## 由 GitHub Actions 自动生成
+
+          properties() { '
+          kernel.string=Kernel ${safe_defconfig} (${ksu_tag})
+          do.devicecheck=${do_devicecheck}
+          do.modules=0
+          do.systemless=0
+          do.cleanup=1
+          do.cleanuponabort=0
+          ${device_line}
+          supported.versions=
+          supported.patchlevels=
+          supported.vendorpatchlevels=
+          '; }
+
+          BLOCK=/dev/block/bootdevice/by-name/boot;
+          IS_SLOT_DEVICE=auto;
+          RAMDISK_COMPRESSION=auto;
+          PATCH_VBMETA_FLAG=auto;
+
+          . tools/ak3-core.sh;
+
+          dump_boot;
+          write_boot;
+          EOF
+
+          ( cd ak3 && zip -r9 "../dist/${zip_name}" . -x '*.git*' -x 'README.md' >/dev/null )
+
+          cp out/arch/arm64/boot/Image dist/Image
+          cp out/arch/arm64/boot/Image.gz dist/Image.gz
+          cp out/System.map dist/System.map
+          cp out/.config dist/kernel.config
+          cp build.log dist/build.log
+
+          if compgen -G "out/arch/arm64/boot/dts/vendor/qcom/*.dtb" >/dev/null; then
+            tar -czf dist/dtb.tar.gz -C out/arch/arm64/boot/dts/vendor/qcom .
+          fi
+
+      - name: Download matching KernelSU manager APK
+        if: inputs.ksu == 'kernelsu'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KSU_REF_INPUT: ${{ inputs.ksu_ref }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/manager
+          ref="${KSU_REF_INPUT:-v0.9.5}"
+          if [[ "$ref" =~ ^v[0-9] ]] && gh release view "$ref" --repo "$KSU_REPO" >/dev/null 2>&1; then
+            echo "下载 KernelSU ${ref} 对应管理器"
+            gh release download "$ref" --repo "$KSU_REPO" --pattern '*.apk' \
+              --dir dist/manager --clobber
+          else
+            echo "未找到 ${ref} 的 release，回退到最新 release 的管理器"
+            gh release download --repo "$KSU_REPO" --pattern '*.apk' \
+              --dir dist/manager --clobber
+          fi
+          ls -lh dist/manager
+          compgen -G "dist/manager/*.apk" >/dev/null || { echo "::error::未能下载 KernelSU 管理器 APK"; exit 1; }
+
+      - name: Generate checksums
+        run: |
+          set -euo pipefail
+          cd dist
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kernel-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.run_number }}
+          path: build.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Write job summary
+        if: always()
+        env:
+          DEFCONFIG_INPUT: ${{ inputs.defconfig }}
+          KSU_INPUT: ${{ inputs.ksu }}
+          KSU_REF_INPUT: ${{ inputs.ksu_ref }}
+          DEVICE_INPUT: ${{ inputs.device_codename }}
+        run: |
+          set -euo pipefail
+          ref="${KSU_REF_INPUT:-v0.9.5}"
+          {
+            echo "## Kernel build"
+            echo ""
+            echo "| 项目 | 值 |"
+            echo "| --- | --- |"
+            echo "| defconfig | \`${DEFCONFIG_INPUT}\` |"
+            echo "| KernelSU | ${KSU_INPUT} |"
+            if [[ "$KSU_INPUT" == "kernelsu" ]]; then
+              echo "| KernelSU ref | \`${ref}\` |"
+            fi
+            echo "| 设备校验 | ${DEVICE_INPUT:-未启用} |"
+            echo "| cgroup v2 | 已强制启用（编译期校验通过） |"
+            echo ""
+            echo "### cgroup v2 说明"
+            echo ""
+            echo "内核已启用 cgroup2 挂载所需的全部配置。Android 默认会把控制器绑定到 cgroup v1，"
+            echo "若要让控制器挂到 unified 层级，请在启动参数中加入 \`cgroup_no_v1=all\`"
+            echo "（或 \`cgroup_no_v1=<controller>\`），并在 userspace 中挂载 cgroup2。"
+            echo ""
+            if [[ "$KSU_INPUT" == "kernelsu" ]] && ! [[ "$ref" =~ ^v0\. ]]; then
+              echo "> :warning: 官方 KernelSU v1.0 起已放弃非 GKI 内核支持；4.19 请使用 \`v0.9.5\`。"
+              echo ""
+            fi
+            echo "产物见 Actions 的 Artifacts：刷机包、管理器 APK、Image/Image.gz/System.map/dtb。"
+          } >> "$GITHUB_STEP_SUMMARY"

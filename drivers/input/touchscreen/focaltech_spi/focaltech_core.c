@@ -1931,6 +1931,9 @@ static int fts_ts_suspend(struct device *dev)
 static int fts_ts_resume(struct device *dev)
 {
 	struct fts_ts_data *ts_data = fts_data;
+#ifdef CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE
+	int ret;
+#endif
 
 	FTS_FUNC_ENTER();
 	if (!ts_data->suspended) {
@@ -1947,7 +1950,11 @@ static int fts_ts_resume(struct device *dev)
 		fts_reset_proc(200);
 	}
 
+#ifdef CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE
+	ret = fts_wait_tp_to_valid();
+#else
 	fts_wait_tp_to_valid();
+#endif
 	fts_ex_mode_recovery(ts_data);
 
 #if FTS_ESDCHECK_EN
@@ -1955,6 +1962,10 @@ static int fts_ts_resume(struct device *dev)
 #endif
 
 #ifdef CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE
+	/* The discrete controller loses the programmed profile on reset. */
+	if (!ret && !ts_data->ic_info.is_incell)
+		fts_game_mode_recovery(ts_data);
+
 	if (ts_data->palm_sensor_switch) {
 		FTS_INFO("palm sensor OFF, switch to ON");
 		fts_palm_sensor_cmd(1);

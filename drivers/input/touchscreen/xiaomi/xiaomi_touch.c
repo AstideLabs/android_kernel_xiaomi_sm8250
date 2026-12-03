@@ -78,16 +78,20 @@ static long xiaomi_touch_dev_ioctl(struct file *file, unsigned int cmd,
 
 	switch (user_cmd) {
 	case SET_CUR_VALUE:
-		if (touch_data->setModeValue) {
-			if (buf[0] == Touch_Debug_Level && !pdata->debug_log) {
-				if (buf[1] == 1)
-					mi_log_level = TOUCH_NOTICE;
-				else
-					mi_log_level = TOUCH_INFO;
-			} else {
-				buf[0] = touch_data->setModeValue(buf[0],
-								  buf[1]);
-			}
+		if (!touch_data->setModeValue) {
+			ret = -ENODEV;
+			break;
+		}
+		if (buf[0] == Touch_Debug_Level && !pdata->debug_log) {
+			if (buf[1] == 1)
+				mi_log_level = TOUCH_NOTICE;
+			else
+				mi_log_level = TOUCH_INFO;
+		} else {
+			buf[0] = touch_data->setModeValue(buf[0], buf[1]);
+			/* The vendor setModeValue HAL returns ioctl's status. */
+			if (buf[0] < 0)
+				ret = buf[0];
 		}
 		break;
 	case GET_CUR_VALUE:
@@ -100,6 +104,8 @@ static long xiaomi_touch_dev_ioctl(struct file *file, unsigned int cmd,
 	case RESET_MODE:
 		if (touch_data->resetMode)
 			buf[0] = touch_data->resetMode(buf[0]);
+		else
+			ret = -ENODEV;
 		break;
 	case GET_MODE_VALUE:
 		if (touch_data->getModeAll)
@@ -304,35 +310,53 @@ struct device_attribute *attr, char *buf)
 }
 
 static ssize_t bump_sample_rate_store(struct device *dev,
-struct device_attribute *attr, const char *buf, size_t count)
+				      struct device_attribute *attr,
+				      const char *buf, size_t count)
 {
 	struct xiaomi_touch_pdata *pdata = dev_get_drvdata(dev);
 	struct xiaomi_touch_interface *touch_data = pdata->touch_data;
-	int input;
-	int ret;
+	static const int mode_values[][2] = {
+		{ Touch_Game_Mode, 1 },
+		{ Touch_Active_MODE, 1 },
+		{ Touch_Tolerance, 34 },
+		{ Touch_UP_THRESHOLD, 99 },
+		{ Touch_Edge_Filter, 0 },
+	};
+	unsigned int i;
+	int input, ret;
 
 	ret = kstrtoint(buf, 10, &input);
 	if (ret)
 		return ret;
+	mutex_lock(&pdata->device->mutex);
 	/* The platform sysfs interface can precede touchscreen registration. */
 	if (!touch_data || (input && !touch_data->setModeValue) ||
-	    (!input && !touch_data->resetMode))
-		return -ENODEV;
-
-	if (input) {
-		pdata->bump_sample_rate = true;
-		pdata->set_update = true;
-		touch_data->setModeValue(0, 1);
-		touch_data->setModeValue(1, 1);
-		touch_data->setModeValue(3, 34);
-		touch_data->setModeValue(2, 99);
-		touch_data->setModeValue(7, 0);
-	} else {
-		pdata->bump_sample_rate = false;
-		pdata->set_update = false;
-		touch_data->resetMode(0);
+	    (!input && !touch_data->resetMode)) {
+		ret = -ENODEV;
+		goto out;
 	}
+	if (input) {
+		for (i = 0; i < ARRAY_SIZE(mode_values); i++) {
+			ret = touch_data->setModeValue(mode_values[i][0],
+						       mode_values[i][1]);
+			if (ret < 0) {
+				if (!pdata->bump_sample_rate && touch_data->resetMode)
+					touch_data->resetMode(Touch_Game_Mode);
+				goto out;
+			}
+		}
+	} else {
+		ret = touch_data->resetMode(Touch_Game_Mode);
+		if (ret < 0)
+			goto out;
+	}
+	pdata->bump_sample_rate = !!input;
+	pdata->set_update = !!input;
+out:
+	mutex_unlock(&pdata->device->mutex);
 
+	if (ret < 0)
+		return ret;
 	return count;
 }
 

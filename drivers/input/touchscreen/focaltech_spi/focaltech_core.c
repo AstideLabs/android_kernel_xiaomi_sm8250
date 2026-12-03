@@ -2261,20 +2261,20 @@ static void fts_restore_normal_mode(void)
 	}
 }
 
-static void fts_update_touchmode_data(struct fts_ts_data *ts_data)
+static int fts_update_touchmode_data(struct fts_ts_data *ts_data)
 {
-	int ret = 0;
+	int ret, error = 0;
 	int mode = 0;
 	u8 mode_set_value = 0;
 	u8 mode_addr = 0;
-	bool game_mode_state_change = false;
 	u8 cmd[7] = { 0xc1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 
 #if defined(CONFIG_PM) && FTS_PATCH_COMERR_PM
 	if (ts_data && ts_data->pm_suspend) {
 		FTS_ERROR(
 			"SYSTEM is in suspend mode, don't set touch mode data");
-		return;
+		/* Resume recovery will replay the queued settings. */
+		return 0;
 	}
 #endif
 	pm_stay_awake(ts_data->dev);
@@ -2283,28 +2283,24 @@ static void fts_update_touchmode_data(struct fts_ts_data *ts_data)
 	fts_config_game_mode_cmd(ts_data, cmd, ts_data->is_expert_mode);
 	ret = fts_write(cmd, sizeof(cmd));
 	if (ret < 0) {
+		error = ret;
 		FTS_ERROR("write game mode parameter failed\n");
 	} else {
+		int *game_mode = xiaomi_touch_interfaces.touch_mode[Touch_Game_Mode];
+		bool game_enabled = game_mode[SET_CUR_VALUE];
+
 		FTS_INFO(
 			"update game mode cmd: %02X,%02X,%02X,%02X,%02X,%02X,%02X",
 			cmd[0], cmd[1], cmd[2], cmd[3], cmd[4], cmd[5], cmd[6]);
+		if (ts_data->gamemode_enabled != game_enabled ||
+		    game_mode[GET_CUR_VALUE] != game_enabled)
+			ts_data->game_mode_orientation_pending = true;
+		ts_data->gamemode_enabled = game_enabled;
 
-		for (mode = Touch_Game_Mode; mode <= Touch_Expert_Mode;
-		     mode++) {
-			if (mode == Touch_Game_Mode &&
-			    (xiaomi_touch_interfaces
-				     .touch_mode[mode][GET_CUR_VALUE] !=
-			     xiaomi_touch_interfaces
-				     .touch_mode[mode][SET_CUR_VALUE])) {
-				game_mode_state_change = true;
-				fts_data->gamemode_enabled =
-					xiaomi_touch_interfaces
-						.touch_mode[mode][SET_CUR_VALUE];
-			}
+		for (mode = Touch_Game_Mode; mode <= Touch_Expert_Mode; mode++)
 			xiaomi_touch_interfaces.touch_mode[mode][GET_CUR_VALUE] =
 				xiaomi_touch_interfaces
 					.touch_mode[mode][SET_CUR_VALUE];
-		}
 	}
 
 	mode = Touch_Panel_Orientation;
@@ -2312,25 +2308,27 @@ static void fts_update_touchmode_data(struct fts_ts_data *ts_data)
 		xiaomi_touch_interfaces.touch_mode[mode][SET_CUR_VALUE];
 	if (mode_set_value !=
 		    xiaomi_touch_interfaces.touch_mode[mode][GET_CUR_VALUE] ||
-	    game_mode_state_change) {
+	    ts_data->game_mode_orientation_pending) {
 		mode_addr = FTS_REG_ORIENTATION;
-		game_mode_state_change = false;
 		if (PANEL_ORIENTATION_DEGREE_0 == mode_set_value ||
 		    PANEL_ORIENTATION_DEGREE_180 == mode_set_value) {
 			mode_set_value = ORIENTATION_0_OR_180;
 		} else if (PANEL_ORIENTATION_DEGREE_90 == mode_set_value) {
-			mode_set_value = fts_data->gamemode_enabled ?
+			mode_set_value = ts_data->gamemode_enabled ?
 						 GAME_ORIENTATION_90 :
 						 NORMAL_ORIENTATION_90;
 		} else if (PANEL_ORIENTATION_DEGREE_270 == mode_set_value) {
-			mode_set_value = fts_data->gamemode_enabled ?
+			mode_set_value = ts_data->gamemode_enabled ?
 						 GAME_ORIENTATION_270 :
 						 NORMAL_ORIENTATION_270;
 		}
 		ret = fts_write_reg(mode_addr, mode_set_value);
 		if (ret < 0) {
+			if (!error)
+				error = ret;
 			FTS_ERROR("write touch mode:%d reg failed", mode);
 		} else {
+			ts_data->game_mode_orientation_pending = false;
 			FTS_INFO("write touch mode:%d, value: %d, addr:0x%02X",
 				 mode, mode_set_value, mode_addr);
 			xiaomi_touch_interfaces.touch_mode[mode][GET_CUR_VALUE] =
@@ -2347,6 +2345,8 @@ static void fts_update_touchmode_data(struct fts_ts_data *ts_data)
 		mode_addr = FTS_REG_EDGE_FILTER_LEVEL;
 		ret = fts_write_reg(mode_addr, mode_set_value);
 		if (ret < 0) {
+			if (!error)
+				error = ret;
 			FTS_ERROR("write touch mode:%d reg failed", mode);
 		} else {
 			FTS_INFO("write touch mode:%d, value: %d, addr:0x%02X",
@@ -2359,6 +2359,8 @@ static void fts_update_touchmode_data(struct fts_ts_data *ts_data)
 
 	mutex_unlock(&ts_data->cmd_update_mutex);
 	pm_relax(ts_data->dev);
+
+	return error;
 }
 
 static void fts_power_status_handle(struct fts_ts_data *fts_data)
@@ -2410,8 +2412,7 @@ static int fts_set_cur_value(int mode, int value)
 		value = xiaomi_touch_interfaces.touch_mode[mode][GET_MIN_VALUE];
 	}
 	xiaomi_touch_interfaces.touch_mode[mode][SET_CUR_VALUE] = value;
-	fts_update_touchmode_data(fts_data);
-	return 0;
+	return fts_update_touchmode_data(fts_data);
 }
 
 static int fts_reset_mode(int mode)
@@ -2421,7 +2422,6 @@ static int fts_reset_mode(int mode)
 
 	if (mode == Touch_Game_Mode) {
 		fts_restore_normal_mode();
-		fts_data->gamemode_enabled = false;
 		fts_data->is_expert_mode = false;
 	} else {
 		fts_restore_mode_value(mode, GET_DEF_VALUE);
@@ -2429,9 +2429,7 @@ static int fts_reset_mode(int mode)
 
 	FTS_INFO("mode:%d reset", mode);
 
-	fts_update_touchmode_data(fts_data);
-
-	return 0;
+	return fts_update_touchmode_data(fts_data);
 }
 
 static int fts_get_mode_value(int mode, int value_type)

@@ -165,8 +165,15 @@ static ssize_t fts_debug_write(struct file *filp, const char __user *buff,
 		break;
 
 	case PROC_HW_RESET:
-		snprintf(tmp, PROC_BUF_SIZE, "%s", writebuf + 1);
-		tmp[buflen - 1] = '\0';
+		writelen = buflen - 1;
+		if (writelen >= PROC_BUF_SIZE) {
+			FTS_ERROR("cmd(PROC_HW_RESET) length(%d) fail",
+				  writelen);
+			ret = -EINVAL;
+			goto proc_write_err;
+		}
+		memcpy(tmp, writebuf + 1, writelen);
+		tmp[writelen] = '\0';
 		if (strncmp(tmp, "focal_driver", 12) == 0) {
 			FTS_INFO("APK execute HW Reset");
 			fts_reset_proc(0);

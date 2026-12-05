@@ -107,10 +107,6 @@ ifdef CONFIG_MACH_XIAOMI_SM8250
 	CDEFINES += -DAUDIO_SM8250_FLAG
 endif
 
-ifdef CONFIG_MACH_XIAOMI_PICASSO
-	CDEFINES += -DTFA_NON_DSP_SOLUTION
-endif
-
 KBUILD_CPPFLAGS += $(CDEFINES)
 
 # Currently, for versions of gcc which support it, the kernel Makefile

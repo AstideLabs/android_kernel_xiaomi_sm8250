@@ -2346,12 +2346,18 @@ static int sde_rotator_qbuf(struct file *file, void *fh,
 	struct v4l2_buffer *buf)
 {
 	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
+	struct sde_rotator_vbinfo old_vbinfo;
+	struct sde_rotator_vbinfo *vbinfo_cap = NULL;
 	int ret;
 
 	/* create fence for capture buffer */
 	if ((buf->type == V4L2_BUF_TYPE_VIDEO_CAPTURE)
 			&& (buf->index < ctx->nbuf_cap)) {
 		int idx = buf->index;
+
+		/* save slot state in case the buffer is rejected */
+		vbinfo_cap = &ctx->vbinfo_cap[idx];
+		old_vbinfo = *vbinfo_cap;
 
 		ctx->vbinfo_cap[idx].fd = -1;
 		ctx->vbinfo_cap[idx].fence = sde_rotator_get_sync_fence(
@@ -2377,6 +2383,24 @@ static int sde_rotator_qbuf(struct file *file, void *fh,
 	if (ret < 0)
 		SDEDEV_ERR(ctx->rot_dev->dev, "fail qbuf s:%d t:%d r:%d\n",
 				ctx->session_id, buf->type, ret);
+
+	if (vbinfo_cap) {
+		if (ret < 0) {
+			/*
+			 * Buffer was rejected: drop the new fence and keep
+			 * the slot state of a possibly in-flight buffer.
+			 */
+			if (vbinfo_cap->fence)
+				sde_rotator_put_sync_fence(vbinfo_cap->fence);
+			vbinfo_cap->fd = old_vbinfo.fd;
+			vbinfo_cap->fence = old_vbinfo.fence;
+			vbinfo_cap->fence_ts = old_vbinfo.fence_ts;
+			vbinfo_cap->qbuf_ts = old_vbinfo.qbuf_ts;
+		} else if (old_vbinfo.fence) {
+			/* release the fence of the replaced slot */
+			sde_rotator_put_sync_fence(old_vbinfo.fence);
+		}
+	}
 	SDEROT_EVTLOG(buf->type, buf->bytesused, buf->length, buf->m.fd, ret);
 
 	return ret;

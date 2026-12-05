@@ -32,6 +32,7 @@
 /*****************************************************************************
 * Included header files
 *****************************************************************************/
+#include <linux/overflow.h>
 #include "focaltech_test.h"
 
 /*****************************************************************************
@@ -2299,6 +2300,7 @@ static int32_t datadump_show(struct seq_file *m, void *v)
 	int ret = 0, i = 0, j = 0;
 	int *rawdata = NULL;
 	int *differ_data = NULL;
+	int matrix_num = 0;
 	struct fts_test *tdata = fts_ftest;
 	struct fts_ts_data *ts_data = fts_data;
 	struct input_dev *input_dev;
@@ -2308,22 +2310,20 @@ static int32_t datadump_show(struct seq_file *m, void *v)
 	if (ts_data->suspended) {
 		FTS_INFO("In suspend, no test, return now");
 		ret = -EINVAL;
-		goto out;
+		goto out_free;
 	}
 
-	rawdata = (int *)vmalloc(PAGE_SIZE * 2);
+	rawdata = vzalloc(array_size(NODE_NUM_MAX, sizeof(int)));
 	if (!rawdata) {
 		ret = -ENOMEM;
-		goto out;
+		goto out_free;
 	}
-	memset(rawdata, 0, PAGE_SIZE * 2);
 
-	differ_data = (int *)vmalloc(PAGE_SIZE * 2);
+	differ_data = vzalloc(array_size(NODE_NUM_MAX, sizeof(int)));
 	if (!differ_data) {
 		ret = -ENOMEM;
-		goto out;
+		goto out_free;
 	}
-	memset(differ_data, 0, PAGE_SIZE * 2);
 
 	mutex_lock(&input_dev->mutex);
 	fts_irq_disable();
@@ -2340,6 +2340,20 @@ static int32_t datadump_show(struct seq_file *m, void *v)
 	if (ret < 0) {
 		FTS_TEST_ERROR("test init basicinfo fail");
 		ret = -EFAULT;
+		goto out;
+	}
+
+	/* the matrix and the key nodes must fit in the dump buffers */
+	if (tdata->node.tx_num < 0 || tdata->node.rx_num < 0 ||
+	    tdata->node.node_num < 0 ||
+	    check_mul_overflow(tdata->node.tx_num, tdata->node.rx_num,
+			       &matrix_num) ||
+	    matrix_num > NODE_NUM_MAX ||
+	    tdata->node.node_num > NODE_NUM_MAX) {
+		FTS_TEST_ERROR("invalid node num:%d, tx:%d, rx:%d",
+			       tdata->node.node_num, tdata->node.tx_num,
+			       tdata->node.rx_num);
+		ret = -EINVAL;
 		goto out;
 	}
 
@@ -2378,14 +2392,9 @@ out:
 	enter_work_mode();
 	fts_irq_enable();
 	mutex_unlock(&input_dev->mutex);
-	if (rawdata) {
-		vfree(rawdata);
-		rawdata = NULL;
-	}
-	if (differ_data) {
-		vfree(differ_data);
-		differ_data = NULL;
-	}
+out_free:
+	vfree(rawdata);
+	vfree(differ_data);
 	FTS_TEST_FUNC_EXIT();
 	return ret;
 }

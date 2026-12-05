@@ -68,6 +68,8 @@ Test Status
 #define SC_NUM_MAX                  ((TX_NUM_MAX) + (RX_NUM_MAX))
 #define NUM_MAX_SC                              (144)
 #define KEY_NUM_MAX                             6
+/* max int entries of a full rawdata/diff matrix including key nodes */
+#define NODE_NUM_MAX                ((TX_NUM_MAX) * (RX_NUM_MAX) + (KEY_NUM_MAX))
 #define TEST_ITEM_COUNT_MAX                     32
 #define TEST_ITEM_NAME_MAX                      32
 #define TEST_SHORT_RES_MAX                      0xFFFF

@@ -1426,11 +1426,9 @@ static int ft3658_open_test(void)
 
 	FTS_TEST_FUNC_ENTER();
 	FTS_TEST_INFO("start open test, open_min:%d", tdata->open_min);
-	rawdata = (int *)vmalloc(PAGE_SIZE);
+	rawdata = vzalloc(array_size(NODE_NUM_MAX, sizeof(int)));
 	if (!rawdata)
 		return -ENOMEM;
-	else
-		memset(rawdata, 0, PAGE_SIZE);
 
 	ret = ft3658_get_rawdata(true, rawdata);
 	if (ret) {

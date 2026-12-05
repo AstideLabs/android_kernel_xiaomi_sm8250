@@ -1370,15 +1370,15 @@ static ssize_t goodix_sysfs_force_update_store(struct goodix_ext_module *module,
 }
 
 static struct goodix_ext_attribute goodix_fwu_attrs[] = {
-	__EXTMOD_ATTR(update_en, S_IWUGO, NULL, goodix_sysfs_update_en_store),
+	__EXTMOD_ATTR(update_en, 0200, NULL, goodix_sysfs_update_en_store),
 	__EXTMOD_ATTR(progress, S_IRUGO, goodix_sysfs_update_progress_show,
 		      NULL),
 	__EXTMOD_ATTR(result, S_IRUGO, goodix_sysfs_update_result_show, NULL),
 	__EXTMOD_ATTR(fwversion, S_IRUGO, goodix_sysfs_update_fwversion_show,
 		      NULL),
-	__EXTMOD_ATTR(fwsize, S_IRUGO | S_IWUGO, goodix_sysfs_fwsize_show,
+	__EXTMOD_ATTR(fwsize, 0644, goodix_sysfs_fwsize_show,
 		      goodix_sysfs_fwsize_store),
-	__EXTMOD_ATTR(force_update, S_IWUGO, NULL,
+	__EXTMOD_ATTR(force_update, 0200, NULL,
 		      goodix_sysfs_force_update_store),
 };
 
@@ -1413,7 +1413,7 @@ static int goodix_fw_sysfs_init(struct goodix_ts_core *core_data,
 	}
 
 	fw_ctrl->attr_fwimage.attr.name = "fwimage";
-	fw_ctrl->attr_fwimage.attr.mode = S_IRUGO | S_IWUGO;
+	fw_ctrl->attr_fwimage.attr.mode = 0200;
 	fw_ctrl->attr_fwimage.size = 0;
 	fw_ctrl->attr_fwimage.write = goodix_sysfs_fwimage_store;
 	ret = sysfs_create_bin_file(&module->kobj, &fw_ctrl->attr_fwimage);

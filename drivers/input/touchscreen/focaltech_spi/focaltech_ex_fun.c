@@ -32,6 +32,8 @@
 /*****************************************************************************
 * 1.Included header files
 *****************************************************************************/
+#include <linux/capability.h>
+
 #include "focaltech_core.h"
 
 /*****************************************************************************
@@ -92,6 +94,9 @@ static ssize_t fts_debug_write(struct file *filp, const char __user *buff,
 	char tmp[PROC_BUF_SIZE];
 	struct fts_ts_data *ts_data = fts_data;
 	struct ftxxxx_proc *proc = &ts_data->proc;
+
+	if (!capable(CAP_SYS_RAWIO))
+		return -EPERM;
 
 	if (buflen <= 1) {
 		FTS_ERROR("apk proc wirte count(%d) fail", buflen);
@@ -222,6 +227,9 @@ static ssize_t fts_debug_read(struct file *filp, char __user *buff,
 	struct fts_ts_data *ts_data = fts_data;
 	struct ftxxxx_proc *proc = &ts_data->proc;
 
+	if (!capable(CAP_SYS_RAWIO))
+		return -EPERM;
+
 	if (buflen <= 0) {
 		FTS_ERROR("apk proc read count(%d) fail", buflen);
 		return -EINVAL;
@@ -305,6 +313,9 @@ static int fts_debug_write(struct file *filp, const char __user *buff,
 	char tmp[PROC_BUF_SIZE];
 	struct fts_ts_data *ts_data = fts_data;
 	struct ftxxxx_proc *proc = &ts_data->proc;
+
+	if (!capable(CAP_SYS_RAWIO))
+		return -EPERM;
 
 	if (buflen <= 1) {
 		FTS_ERROR("apk proc wirte count(%d) fail", buflen);
@@ -427,6 +438,9 @@ static int fts_debug_read(char *page, char **start, off_t off, int count,
 	u8 tmpbuf[PROC_BUF_SIZE] = { 0 };
 	struct fts_ts_data *ts_data = fts_data;
 	struct ftxxxx_proc *proc = &ts_data->proc;
+
+	if (!capable(CAP_SYS_RAWIO))
+		return -EPERM;
 
 	if (buflen <= 0) {
 		FTS_ERROR("apk proc read count(%d) fail", buflen);
@@ -566,7 +580,7 @@ int fts_create_proc(struct fts_ts_data *ts_data)
 {
 	struct ftxxxx_proc *proc = &ts_data->proc;
 
-	proc->proc_entry = proc_create(PROC_NAME, 0777, NULL, &fts_proc_fops);
+	proc->proc_entry = proc_create(PROC_NAME, 0600, NULL, &fts_proc_fops);
 	if (proc->proc_entry == NULL) {
 		FTS_ERROR("create proc entry fail");
 		return -ENOMEM;

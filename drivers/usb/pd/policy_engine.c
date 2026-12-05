@@ -12,6 +12,7 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_platform.h>
+#include <linux/overflow.h>
 #include <linux/power_supply.h>
 #include <linux/regulator/consumer.h>
 #include <linux/slab.h>
@@ -411,7 +412,8 @@ struct usbpd {
 	ktime_t			hard_reset_recvd_time;
 	struct list_head	rx_q;
 	spinlock_t		rx_lock;
-	struct rx_msg		*rx_ext_msg;
+	struct rx_msg		*rx_ext_msg;	/* partial extended message, rx_lock */
+	u8			next_rx_chunk;	/* expected chunk of rx_ext_msg, rx_lock */
 
 	u32			received_pdos[PD_MAX_DATA_OBJ];
 	u16			src_cap_id;
@@ -1276,6 +1278,7 @@ static void phy_sig_received(struct usbpd *pd, enum pd_sig_type sig)
 struct pd_request_chunk {
 	struct work_struct	w;
 	struct usbpd		*pd;
+	struct rx_msg		*msg;	/* identity only; compared under rx_lock */
 	u8			msg_type;
 	u8			chunk_num;
 	enum pd_sop_type	sop;
@@ -1286,10 +1289,26 @@ static void pd_request_chunk_work(struct work_struct *w)
 	struct pd_request_chunk *req =
 		container_of(w, struct pd_request_chunk, w);
 	struct usbpd *pd = req->pd;
+	struct rx_msg *partial = NULL;
 	unsigned long flags;
+	bool pending;
 	int ret;
 	u8 payload[4] = {0}; /* ext_hdr + padding */
-	u16 hdr = PD_MSG_HDR(req->msg_type, pd->current_dr, pd->current_pr,
+	u16 hdr;
+
+	/*
+	 * This work shares the ordered usbpd workqueue with the state machine.
+	 * A reset or a newer first chunk may have discarded the partial message
+	 * since this request was queued; do not ask the partner for its chunk.
+	 */
+	spin_lock_irqsave(&pd->rx_lock, flags);
+	pending = pd->rx_ext_msg == req->msg &&
+		pd->next_rx_chunk == req->chunk_num;
+	spin_unlock_irqrestore(&pd->rx_lock, flags);
+	if (!pending)
+		goto out;
+
+	hdr = PD_MSG_HDR(req->msg_type, pd->current_dr, pd->current_pr,
 				pd->tx_msgid[req->sop], 1, pd->spec_rev)
 		| PD_MSG_HDR_EXTENDED;
 
@@ -1300,25 +1319,38 @@ static void pd_request_chunk_work(struct work_struct *w)
 	if (ret) {
 		usbpd_err(&pd->dev, "could not send chunk request\n");
 
-		/* queue what we have anyway */
+		/* An incomplete extended message must not reach the state machine. */
 		spin_lock_irqsave(&pd->rx_lock, flags);
-		list_add_tail(&pd->rx_ext_msg->entry, &pd->rx_q);
+		if (pd->rx_ext_msg == req->msg &&
+				pd->next_rx_chunk == req->chunk_num) {
+			partial = pd->rx_ext_msg;
+			pd->rx_ext_msg = NULL;
+			pd->next_rx_chunk = 0;
+		}
 		spin_unlock_irqrestore(&pd->rx_lock, flags);
-
-		pd->rx_ext_msg = NULL;
+		kfree(partial);
 	}
 
+out:
 	kfree(req);
 }
 
 static struct rx_msg *pd_ext_msg_received(struct usbpd *pd, u16 header, u8 *buf,
 		size_t len, enum pd_sop_type sop)
 {
-	struct rx_msg *rx_msg;
-	u16 bytes_to_copy;
-	u16 ext_hdr = *(u16 *)buf;
+	struct rx_msg *rx_msg, *new_msg = NULL, *stale = NULL;
+	struct pd_request_chunk *req = NULL;
+	size_t bytes_to_copy, offset, copy_end, remaining;
+	unsigned long flags;
+	u16 ext_hdr;
 	u8 chunk_num;
 
+	if (len < sizeof(ext_hdr)) {
+		usbpd_err(&pd->dev, "extended message missing header\n");
+		return NULL;
+	}
+
+	ext_hdr = *(u16 *)buf;
 	if (!PD_MSG_EXT_HDR_IS_CHUNKED(ext_hdr)) {
 		usbpd_err(&pd->dev, "unchunked extended messages unsupported\n");
 		return NULL;
@@ -1343,26 +1375,58 @@ static struct rx_msg *pd_ext_msg_received(struct usbpd *pd, u16 header, u8 *buf,
 	chunk_num = PD_MSG_EXT_HDR_CHUNK_NUM(ext_hdr);
 	if (!chunk_num) {
 		/* allocate new message if first chunk */
-		rx_msg = kzalloc(sizeof(*rx_msg) +
+		new_msg = kzalloc(sizeof(*new_msg) +
 				PD_MSG_EXT_HDR_DATA_SIZE(ext_hdr),
 				GFP_ATOMIC);
-		if (!rx_msg)
+		if (!new_msg)
 			return NULL;
 
-		rx_msg->hdr = header;
-		rx_msg->data_len = PD_MSG_EXT_HDR_DATA_SIZE(ext_hdr);
+		new_msg->hdr = header;
+		new_msg->data_len = PD_MSG_EXT_HDR_DATA_SIZE(ext_hdr);
 
-		if (rx_msg->data_len > PD_MAX_EXT_MSG_LEN) {
+		if (new_msg->data_len > PD_MAX_EXT_MSG_LEN) {
 			usbpd_warn(&pd->dev, "Extended message length exceeds max, truncating...\n");
-			rx_msg->data_len = PD_MAX_EXT_MSG_LEN;
+			new_msg->data_len = PD_MAX_EXT_MSG_LEN;
 		}
+	}
+
+	/*
+	 * The chunk request worker can queue the partial message for the
+	 * state machine, and resets discard it. Keep the reassembly state,
+	 * including the copy into the partial message, under rx_lock.
+	 */
+	spin_lock_irqsave(&pd->rx_lock, flags);
+	if (new_msg) {
+		/* A new first chunk replaces any incomplete extended message. */
+		stale = pd->rx_ext_msg;
+		pd->rx_ext_msg = NULL;
+		pd->next_rx_chunk = 0;
+		rx_msg = new_msg;
 	} else {
-		if (!pd->rx_ext_msg) {
+		rx_msg = pd->rx_ext_msg;
+		if (!rx_msg) {
+			spin_unlock_irqrestore(&pd->rx_lock, flags);
 			usbpd_err(&pd->dev, "missing first rx_ext_msg chunk\n");
 			return NULL;
 		}
 
-		rx_msg = pd->rx_ext_msg;
+		if (chunk_num != pd->next_rx_chunk) {
+			usbpd_err(&pd->dev, "unexpected rx_ext_msg chunk %u, expected %u\n",
+					chunk_num, pd->next_rx_chunk);
+			goto drop_partial;
+		}
+	}
+
+	offset = (size_t)chunk_num * PD_MAX_EXT_MSG_LEGACY_LEN;
+
+	/* A zero-length first chunk is complete and requires no payload copy. */
+	if (!rx_msg->data_len && !offset)
+		goto complete;
+
+	if (offset >= rx_msg->data_len) {
+		usbpd_err(&pd->dev, "rx_ext_msg chunk %u offset %zu exceeds length %u\n",
+				chunk_num, offset, rx_msg->data_len);
+		goto drop_partial;
 	}
 
 	/*
@@ -1372,51 +1436,65 @@ static struct rx_msg *pd_ext_msg_received(struct usbpd *pd, u16 header, u8 *buf,
 	 * - for chunks 0..N-2, copy 26 bytes
 	 * - for the last chunk (N-1), copy the remainder
 	 */
-	bytes_to_copy =
-		min((rx_msg->data_len - chunk_num * PD_MAX_EXT_MSG_LEGACY_LEN),
-			PD_MAX_EXT_MSG_LEGACY_LEN);
+	remaining = rx_msg->data_len - offset;
+	bytes_to_copy = min_t(size_t, remaining, PD_MAX_EXT_MSG_LEGACY_LEN);
 
-	/* check against received length to avoid overrun */
+	/* A short chunk would leave part of the payload unset; drop it. */
 	if (bytes_to_copy > len - sizeof(ext_hdr)) {
-		usbpd_warn(&pd->dev, "not enough bytes in chunk, expected:%u received:%lu\n",
+		usbpd_err(&pd->dev, "not enough bytes in chunk, expected:%zu received:%zu\n",
 			bytes_to_copy, len - sizeof(ext_hdr));
-		bytes_to_copy = len - sizeof(ext_hdr);
+		goto drop_partial;
 	}
 
-	memcpy(rx_msg->payload + chunk_num * PD_MAX_EXT_MSG_LEGACY_LEN, buf + 2,
-			bytes_to_copy);
+	if (check_add_overflow(offset, bytes_to_copy, &copy_end) ||
+			copy_end > rx_msg->data_len) {
+		usbpd_err(&pd->dev, "rx_ext_msg chunk exceeds payload bounds\n");
+		goto drop_partial;
+	}
+
+	memcpy(rx_msg->payload + offset, buf + sizeof(ext_hdr), bytes_to_copy);
 
 	/* request next chunk? */
-	if ((rx_msg->data_len - chunk_num * PD_MAX_EXT_MSG_LEGACY_LEN) >
-			PD_MAX_EXT_MSG_LEGACY_LEN) {
-		struct pd_request_chunk *req;
-
-		if (pd->rx_ext_msg && pd->rx_ext_msg != rx_msg) {
-			usbpd_dbg(&pd->dev, "stale previous rx_ext_msg?\n");
-			kfree(pd->rx_ext_msg);
-		}
-
-		pd->rx_ext_msg = rx_msg;
-
+	if (remaining > PD_MAX_EXT_MSG_LEGACY_LEN) {
 		req = kzalloc(sizeof(*req), GFP_ATOMIC);
 		if (!req)
-			goto queue_rx; /* return what we have anyway */
+			goto drop_partial;
 
 		INIT_WORK(&req->w, pd_request_chunk_work);
 		req->pd = pd;
+		req->msg = rx_msg;
 		req->msg_type = PD_MSG_HDR_TYPE(header);
 		req->chunk_num = chunk_num + 1;
 		req->sop = sop;
-		if (usbpd_queue_work(pd, pd->wq, &req->w))
+
+		/* Publish the partial message before its chunk request can run. */
+		pd->rx_ext_msg = rx_msg;
+		pd->next_rx_chunk = chunk_num + 1;
+		if (usbpd_queue_work(pd, pd->wq, &req->w)) {
+			spin_unlock_irqrestore(&pd->rx_lock, flags);
+			kfree(stale);
 			return NULL;
+		}
 
 		kfree(req);
-		goto queue_rx;
+		goto drop_partial;
 	}
 
-queue_rx:
+complete:
 	pd->rx_ext_msg = NULL;
+	pd->next_rx_chunk = 0;
+	spin_unlock_irqrestore(&pd->rx_lock, flags);
+	kfree(stale);
 	return rx_msg;	/* queue it for usbpd_sm */
+
+drop_partial:
+	/* rx_msg is the partial message, or a new first chunk that replaced it. */
+	pd->rx_ext_msg = NULL;
+	pd->next_rx_chunk = 0;
+	spin_unlock_irqrestore(&pd->rx_lock, flags);
+	kfree(stale);
+	kfree(rx_msg);
+	return NULL;
 }
 
 static void handle_vdm_rx(struct usbpd *pd, struct rx_msg *rx_msg);
@@ -2407,7 +2485,7 @@ static int enable_vbus(struct usbpd *pd)
 
 static inline void rx_msg_cleanup(struct usbpd *pd)
 {
-	struct rx_msg *msg, *tmp;
+	struct rx_msg *msg, *tmp, *partial;
 	unsigned long flags;
 
 	spin_lock_irqsave(&pd->rx_lock, flags);
@@ -2415,7 +2493,12 @@ static inline void rx_msg_cleanup(struct usbpd *pd)
 		list_del(&msg->entry);
 		kfree(msg);
 	}
+	/* Do not continue a partial extended message after a reset. */
+	partial = pd->rx_ext_msg;
+	pd->rx_ext_msg = NULL;
+	pd->next_rx_chunk = 0;
 	spin_unlock_irqrestore(&pd->rx_lock, flags);
+	kfree(partial);
 }
 
 /* For PD 3.0, check SinkTxOk before allowing initiating AMS */
@@ -6388,7 +6471,6 @@ void usbpd_destroy(struct usbpd *pd)
 	phy_shutdown(pd);
 	reset_vdm_state(pd);
 	rx_msg_cleanup(pd);
-	kfree(pd->rx_ext_msg);
 	if (pd->current_dr == DR_UFP)
 		stop_usb_peripheral(pd);
 	else if (pd->current_dr == DR_DFP)

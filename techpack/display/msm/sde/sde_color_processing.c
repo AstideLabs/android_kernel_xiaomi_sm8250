@@ -3467,16 +3467,29 @@ static void _sde_cp_crtc_set_ltm_buffer(struct sde_crtc *sde_crtc, void *cfg)
 
 	return;
 exit:
-	for (j = 0; j < i; j++) {
-		if (sde_crtc->ltm_buffers[i]->aspace)
+	/*
+	 * Release the partially set up buffer at index i: only the stages
+	 * that succeeded hold references. kva is assigned only after the
+	 * iova was acquired, and never holds a vaddr reference here.
+	 */
+	if (sde_crtc->ltm_buffers[i]) {
+		if (sde_crtc->ltm_buffers[i]->kva)
 			msm_gem_put_iova(sde_crtc->ltm_buffers[i]->gem,
 				sde_crtc->ltm_buffers[i]->aspace);
-		if (sde_crtc->ltm_buffers[i]->gem)
-			msm_gem_put_vaddr(sde_crtc->ltm_buffers[i]->gem);
 		if (sde_crtc->ltm_buffers[i]->fb)
 			drm_framebuffer_put(sde_crtc->ltm_buffers[i]->fb);
 		kfree(sde_crtc->ltm_buffers[i]);
 		sde_crtc->ltm_buffers[i] = NULL;
+	}
+
+	/* buffers before index i were fully set up */
+	for (j = 0; j < i; j++) {
+		msm_gem_put_vaddr(sde_crtc->ltm_buffers[j]->gem);
+		drm_framebuffer_put(sde_crtc->ltm_buffers[j]->fb);
+		msm_gem_put_iova(sde_crtc->ltm_buffers[j]->gem,
+			sde_crtc->ltm_buffers[j]->aspace);
+		kfree(sde_crtc->ltm_buffers[j]);
+		sde_crtc->ltm_buffers[j] = NULL;
 	}
 }
 

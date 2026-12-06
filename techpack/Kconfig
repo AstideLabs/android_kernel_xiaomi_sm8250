@@ -2,4 +2,13 @@ menu "Tech packages"
 
 source "techpack/data/Kconfig"
 
+menu "Camera packages"
+
+config TECHPACK_CAMERA_XIAOMI
+    bool "Xiaomi camera"
+    help
+      Xiaomi camera
+
+endmenu
+
 endmenu

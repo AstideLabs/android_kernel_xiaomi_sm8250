@@ -96,6 +96,7 @@ extern int fts_charger_mode_set(struct i2c_client *client, bool on);
 #ifndef CONFIG_FACTORY_BUILD
 static int fts_ts_clear_buffer(void);
 #endif
+#include <linux/input/xiaomi_touch_boost.h>
 static void fts_release_all_finger(void);
 static int fts_ts_suspend(struct device *dev);
 static int fts_ts_resume(struct device *dev);
@@ -610,6 +611,7 @@ static void fts_release_all_finger(void)
 	input_report_key(input_dev, BTN_INFO, 0);
 	input_report_key(input_dev, BTN_TOUCH, 0);
 	input_sync(input_dev);
+	lpm_disable_for_dev(false, XIAOMI_LPM_EVENT_INPUT);
 	FTS_FUNC_EXIT();
 }
 
@@ -702,6 +704,7 @@ static int fts_input_report_b(struct fts_ts_data *data)
 		if (EVENT_NO_DOWN(data) || (!touchs)) {
 			FTS_DEBUG("[B]Points All Up!");
 			input_report_key(data->input_dev, BTN_TOUCH, 0);
+			lpm_disable_for_dev(false, XIAOMI_LPM_EVENT_INPUT);
 		} else {
 			input_report_key(data->input_dev, BTN_TOUCH, 1);
 		}
@@ -1002,6 +1005,7 @@ static irqreturn_t fts_ts_interrupt(int irq, void *data)
 	fts_esdcheck_set_intr(1);
 #endif
 
+	touch_irq_boost();
 	if (ts_data->dev_pm_suspend) {
 		ret = wait_for_completion_timeout(
 			&ts_data->dev_pm_suspend_completion,
@@ -1013,11 +1017,14 @@ static irqreturn_t fts_ts_interrupt(int irq, void *data)
 		}
 	}
 
+	lpm_disable_for_dev(true, XIAOMI_LPM_EVENT_INPUT);
 	ret = fts_read_touchdata(ts_data);
 	if (ret == 0) {
 		mutex_lock(&ts_data->report_mutex);
 		fts_report_event(ts_data);
 		mutex_unlock(&ts_data->report_mutex);
+	} else if (!ts_data->touchs) {
+		lpm_disable_for_dev(false, XIAOMI_LPM_EVENT_INPUT);
 	}
 #if FTS_ESDCHECK_EN
 	fts_esdcheck_set_intr(0);

@@ -42,6 +42,8 @@
 #define PINCTRL_STATE_SUSPEND "pmx_ts_suspend"
 #define PINCTRL_STATE_BOOT "pmx_ts_boot"
 
+#include <linux/input/xiaomi_touch_boost.h>
+
 extern struct device *global_spi_parent_device;
 struct goodix_module goodix_modules;
 int core_module_prob_sate = CORE_MODULE_UNPROBED;
@@ -1412,6 +1414,7 @@ static irqreturn_t goodix_ts_threadirq_func(int irq, void *data)
 
 	ts_esd->irq_status = true;
 	core_data->irq_trig_cnt++;
+	touch_irq_boost();
 	pm_stay_awake(core_data->bus->dev);
 #ifdef CONFIG_PM
 	if (core_data->tp_pm_suspend) {
@@ -1426,6 +1429,7 @@ static irqreturn_t goodix_ts_threadirq_func(int irq, void *data)
 		}
 	}
 #endif
+	lpm_disable_for_dev(true, XIAOMI_LPM_EVENT_INPUT);
 	/* inform external module */
 	mutex_lock(&goodix_modules.mutex);
 	list_for_each_entry_safe (ext_module, next, &goodix_modules.head,
@@ -1435,6 +1439,7 @@ static irqreturn_t goodix_ts_threadirq_func(int irq, void *data)
 		ret = ext_module->funcs->irq_event(core_data, ext_module);
 		if (ret == EVT_CANCEL_IRQEVT) {
 			mutex_unlock(&goodix_modules.mutex);
+			lpm_disable_for_dev(false, XIAOMI_LPM_EVENT_INPUT);
 			pm_relax(core_data->bus->dev);
 			return IRQ_HANDLED;
 		}
@@ -1462,6 +1467,7 @@ static irqreturn_t goodix_ts_threadirq_func(int irq, void *data)
 	if (!core_data->tools_ctrl_sync && !ts_event->retry)
 		hw_ops->after_event_handler(core_data);
 	ts_event->retry = 0;
+	lpm_disable_for_dev(false, XIAOMI_LPM_EVENT_INPUT);
 	pm_relax(core_data->bus->dev);
 
 	return IRQ_HANDLED;
@@ -2046,6 +2052,7 @@ static int goodix_ts_suspend(struct goodix_ts_core *core_data)
 	goodix_ts_power_off(core_data);
 
 out:
+	lpm_disable_for_dev(false, XIAOMI_LPM_EVENT_INPUT);
 	goodix_ts_release_connects(core_data);
 	ts_info("Suspend end");
 	return 0;

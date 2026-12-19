@@ -22,6 +22,22 @@ config TOUCHSCREEN_GOODIX_GTX8_UPDATE
 
 	  To compile this driver as a module, choose M here.
 
+config TOUCHSCREEN_GOODIX_GTX8_UPDATE_SYSFS
+	bool "Goodix GTx8 runtime firmware update sysfs interface"
+	depends on TOUCHSCREEN_GOODIX_GTX8_UPDATE
+	default n
+	help
+	  Say Y here to expose the root-only runtime firmware staging and
+	  forced-update sysfs attributes for development or recovery use.
+
+	  This driver does not cryptographically authenticate staged images,
+	  bind them to a product, or prevent rollback. Keep this disabled on
+	  production systems until trusted vendor verification material and
+	  policy are available. Probe-time request_firmware updates are not
+	  affected by this option.
+
+	  If unsure, say N.
+
 config TOUCHSCREEN_GOODIX_GTX8_GESTURE
 	tristate "Goodix GTx8 gesture wakeup feature"
 	default y

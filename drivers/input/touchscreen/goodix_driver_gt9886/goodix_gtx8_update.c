@@ -1182,6 +1182,7 @@ out:
 	return r;
 }
 
+#ifdef CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE_SYSFS
 /*
  * goodix_sysfs_update_en_store: start fw update manually
  * @buf: '1'[001] update in blocking mode with fwdata from sysfs
@@ -1229,6 +1230,7 @@ static ssize_t goodix_sysfs_update_en_store(struct goodix_ext_module *module,
 	ts_err("failed start fw update work");
 	return -EINVAL;
 }
+#endif /* CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE_SYSFS */
 
 static ssize_t
 goodix_sysfs_update_progress_show(struct goodix_ext_module *module, char *buf)
@@ -1292,6 +1294,7 @@ goodix_sysfs_update_fwversion_show(struct goodix_ext_module *module, char *buf)
 	return 0;
 }
 
+#ifdef CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE_SYSFS
 static ssize_t goodix_sysfs_fwsize_show(struct goodix_ext_module *module,
 					char *buf)
 {
@@ -1396,24 +1399,29 @@ static ssize_t goodix_sysfs_force_update_store(struct goodix_ext_module *module,
 {
 	return count;
 }
+#endif /* CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE_SYSFS */
 
 static struct goodix_ext_attribute goodix_fwu_attrs[] = {
-	__EXTMOD_ATTR(update_en, 0200, NULL, goodix_sysfs_update_en_store),
 	__EXTMOD_ATTR(progress, S_IRUGO, goodix_sysfs_update_progress_show,
 		      NULL),
 	__EXTMOD_ATTR(result, S_IRUGO, goodix_sysfs_update_result_show, NULL),
 	__EXTMOD_ATTR(fwversion, S_IRUGO, goodix_sysfs_update_fwversion_show,
 		      NULL),
+#ifdef CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE_SYSFS
+	__EXTMOD_ATTR(update_en, 0200, NULL, goodix_sysfs_update_en_store),
 	__EXTMOD_ATTR(fwsize, 0644, goodix_sysfs_fwsize_show,
 		      goodix_sysfs_fwsize_store),
 	__EXTMOD_ATTR(force_update, 0200, NULL,
 		      goodix_sysfs_force_update_store),
+#endif
 };
 
 static int goodix_fw_sysfs_init(struct goodix_ts_core *core_data,
 				struct goodix_ext_module *module)
 {
+#ifdef CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE_SYSFS
 	struct fw_update_ctrl *fw_ctrl = module->priv_data;
+#endif
 	struct kobj_type *ktype;
 	int ret = 0, i;
 
@@ -1440,11 +1448,13 @@ static int goodix_fw_sysfs_init(struct goodix_ts_core *core_data,
 		goto exit_sysfs_init;
 	}
 
+#ifdef CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE_SYSFS
 	fw_ctrl->attr_fwimage.attr.name = "fwimage";
 	fw_ctrl->attr_fwimage.attr.mode = 0200;
 	fw_ctrl->attr_fwimage.size = 0;
 	fw_ctrl->attr_fwimage.write = goodix_sysfs_fwimage_store;
 	ret = sysfs_create_bin_file(&module->kobj, &fw_ctrl->attr_fwimage);
+#endif
 
 exit_sysfs_init:
 	return ret;
@@ -1452,10 +1462,14 @@ exit_sysfs_init:
 
 static void goodix_fw_sysfs_remove(struct goodix_ext_module *module)
 {
+#ifdef CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE_SYSFS
 	struct fw_update_ctrl *fw_ctrl = module->priv_data;
+#endif
 	int i;
 
+#ifdef CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE_SYSFS
 	sysfs_remove_bin_file(&module->kobj, &fw_ctrl->attr_fwimage);
+#endif
 
 	for (i = 0; i < ARRAY_SIZE(goodix_fwu_attrs); i++)
 		sysfs_remove_file(&module->kobj, &goodix_fwu_attrs[i].attr);
@@ -1468,6 +1482,12 @@ int goodix_do_fw_update(int mode)
 	struct task_struct *fwu_thrd;
 	struct fw_update_ctrl *fwu_ctrl = &goodix_fw_update_ctrl;
 	int ret;
+
+	if (!IS_ENABLED(CONFIG_TOUCHSCREEN_GOODIX_GTX8_UPDATE_SYSFS) &&
+	    (mode & UPDATE_MODE_SRC_SYSFS)) {
+		ts_err("sysfs firmware updates are disabled");
+		return -EOPNOTSUPP;
+	}
 
 	if (!fwu_ctrl->initialized) {
 		ts_err("waiting for fw mode init complete!");

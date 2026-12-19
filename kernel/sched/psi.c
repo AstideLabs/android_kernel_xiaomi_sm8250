@@ -1171,6 +1171,7 @@ struct psi_trigger *psi_trigger_create(struct psi_group *group,
 
 	t->event = 0;
 	t->last_event_time = 0;
+	t->last_event_growth = 0;
 	init_waitqueue_head(&t->event_wait);
 	get_task_comm(t->comm, current);
 	timer_setup(&t->wdog_timer, ulmk_watchdog_fn, TIMER_DEFERRABLE);
@@ -1375,7 +1376,7 @@ static long psi_fop_ioctl(struct file *file, unsigned int cmd, unsigned long arg
 {
 	struct seq_file *seq = file->private_data;
 	struct psi_trigger *t;
-	unsigned int ret;
+	long ret;
 	void __user *ubuf = (void __user *)arg;
 
 	if (static_branch_likely(&psi_disabled))
@@ -1384,16 +1385,17 @@ static long psi_fop_ioctl(struct file *file, unsigned int cmd, unsigned long arg
 	switch (cmd) {
 	case GET_LAST_PSI_EVENT_INFO: {
 		struct psi_event_info last_event_info;
-		rcu_read_lock();
-		t = rcu_dereference(seq->private);
+
+		t = smp_load_acquire(&seq->private);
 		if (t) {
+			mutex_lock(&t->group->trigger_lock);
 			last_event_info.last_event_time = t->last_event_time;
 			last_event_info.last_event_growth = t->last_event_growth;
+			mutex_unlock(&t->group->trigger_lock);
 			ret = 0;
 		} else {
 			ret = -EFAULT;
 		}
-		rcu_read_unlock();
 		if (!ret) {
 			if (copy_to_user(ubuf, &last_event_info,
 				sizeof(last_event_info)))

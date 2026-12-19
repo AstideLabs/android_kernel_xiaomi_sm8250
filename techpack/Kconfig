@@ -9,6 +9,11 @@ config TECHPACK_CAMERA_XIAOMI
     help
       Xiaomi camera
 
+config TECHPACK_CAMERA_XIAOMI_TABLET
+    bool "Xiaomi camera tablet"
+    help
+      Xiaomi camera tablet
+
 endmenu
 
 endmenu

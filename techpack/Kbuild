@@ -4,6 +4,8 @@ TECHPACK?=y
 techpack-dirs := $(shell find $(srctree)/techpack -maxdepth 1 -mindepth 1 -type d -not -name ".*" -not -name "camera*")
 ifeq ($(CONFIG_TECHPACK_CAMERA_XIAOMI),y)
 techpack-dirs += $(srctree)/techpack/camera-xiaomi
+else ifeq ($(CONFIG_TECHPACK_CAMERA_XIAOMI_TABLET),y)
+techpack-dirs += $(srctree)/techpack/camera-xiaomi-tablet
 else
 techpack-dirs += $(srctree)/techpack/camera $(srctree)/techpack/camera-bengal $(srctree)/techpack/camera-legacy
 endif
@@ -12,6 +14,8 @@ obj-${TECHPACK} += stub/ $(addsuffix /,$(subst $(srctree)/techpack/,,$(techpack-
 techpack-header-dirs := $(shell find $(srctree)/techpack -maxdepth 1 -mindepth 1 -type d -not -name ".*" -not -name "camera*")
 ifeq ($(CONFIG_TECHPACK_CAMERA_XIAOMI),y)
 techpack-header-dirs += $(srctree)/techpack/camera-xiaomi
+else ifeq ($(CONFIG_TECHPACK_CAMERA_XIAOMI_TABLET),y)
+techpack-header-dirs += $(srctree)/techpack/camera-xiaomi-tablet
 else
 techpack-header-dirs += $(srctree)/techpack/camera $(srctree)/techpack/camera-bengal $(srctree)/techpack/camera-legacy
 endif

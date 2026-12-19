@@ -12,12 +12,14 @@
  */
 
 #include <linux/device.h>
+#include <linux/us_prox.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/slab.h>
 #include <linux/errno.h>
 #include <linux/types.h>
 #include <linux/mutex.h>
+#include <linux/spinlock.h>
 #include <linux/interrupt.h>
 #include <linux/irq.h>
 #include <linux/delay.h>
@@ -29,13 +31,13 @@
 #include <linux/regulator/driver.h>
 #include <linux/regulator/consumer.h>
 #include <linux/of_irq.h>
-#include <asm/bootinfo.h>
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
 
 #define US_PROX_IIO_NAME "distance"
 
 static struct us_prox_data *g_us_prox;
+static DEFINE_SPINLOCK(us_prox_lock);
 
 struct us_prox_data {
 	struct platform_device *pdev;
@@ -97,7 +99,7 @@ static const struct iio_trigger_ops us_sensor_trigger_ops = {
 	//.owner = THIS_MODULE,
 };
 
-int us_setup_trigger_sensor(struct iio_dev *indio_dev)
+static int us_setup_trigger_sensor(struct iio_dev *indio_dev)
 {
 	struct iio_trigger *trigger;
 	int ret;
@@ -123,10 +125,12 @@ exit_free_trigger:
 
 int us_afe_callback(int data)
 {
-	int ret;
+	unsigned long flags;
+	int ret = 0;
 	struct us_prox_el_data el_data;
 	struct timespec ts;
 
+	memset(&el_data, 0, sizeof(el_data));
 	get_monotonic_boottime(&ts);
 	el_data.timestamp = timespec_to_ns(&ts);
 	pr_info("%s: data = %d\n", __func__, data);
@@ -136,13 +140,14 @@ int us_afe_callback(int data)
 	else
 		el_data.data1 = 5;
 
-	if (g_us_prox) {
+	spin_lock_irqsave(&us_prox_lock, flags);
+	if (g_us_prox)
 		ret = iio_push_to_buffers(g_us_prox->prox_idev,
 					  (unsigned char *)&el_data);
-		if (ret < 0)
-			pr_err("%s: failed to push us prox data to buffer, err=%d\n",
-			       __func__, ret);
-	}
+	spin_unlock_irqrestore(&us_prox_lock, flags);
+	if (ret < 0)
+		pr_err("%s: failed to push us prox data to buffer, err=%d\n",
+		       __func__, ret);
 
 	return 0;
 }
@@ -168,7 +173,7 @@ static ssize_t us_store_dump_output(struct device *dev,
 				    struct device_attribute *attr,
 				    const char *buf, size_t size)
 {
-	return 0;
+	return size;
 }
 
 static DEVICE_ATTR(dump_output, S_IWUSR | S_IRUGO, us_show_dump_output,
@@ -252,6 +257,7 @@ static int us_proximity_teardown(struct us_prox_data *data)
 
 static int us_prox_probe(struct platform_device *pdev)
 {
+	unsigned long flags;
 	int ret = 0;
 	struct us_prox_data *us_prox;
 
@@ -264,14 +270,18 @@ static int us_prox_probe(struct platform_device *pdev)
 	us_prox->pdev = pdev;
 	dev_set_drvdata(&pdev->dev, us_prox);
 
-	g_us_prox = us_prox;
-
 	mutex_init(&us_prox->mutex);
 	ret = us_proximity_iio_setup(us_prox);
 	if (ret < 0) {
 		pr_err("%s: iio setup failed ret = %d\n", __func__, ret);
+		dev_set_drvdata(&pdev->dev, NULL);
+		kfree(us_prox);
 		return ret;
 	}
+
+	spin_lock_irqsave(&us_prox_lock, flags);
+	g_us_prox = us_prox;
+	spin_unlock_irqrestore(&us_prox_lock, flags);
 
 	pr_info("%s: end\n", __func__);
 	return ret;
@@ -279,6 +289,7 @@ static int us_prox_probe(struct platform_device *pdev)
 
 static int us_prox_remove(struct platform_device *pdev)
 {
+	unsigned long flags;
 	struct us_prox_data *us_prox;
 
 	us_prox = dev_get_drvdata(&pdev->dev);
@@ -286,6 +297,9 @@ static int us_prox_remove(struct platform_device *pdev)
 	dev_set_drvdata(&pdev->dev, NULL);
 
 	if (us_prox) {
+		spin_lock_irqsave(&us_prox_lock, flags);
+		g_us_prox = NULL;
+		spin_unlock_irqrestore(&us_prox_lock, flags);
 		us_proximity_teardown(us_prox);
 		kfree(us_prox);
 	}

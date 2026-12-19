@@ -493,17 +493,16 @@ static ssize_t pshold_reboot_show(struct device *dev,
 				struct device_attribute *attr, char *buf)
 {
 	struct qpnp_pon *pon = dev_get_drvdata(dev);
-	int val;
+	unsigned int val;
 	int rc;
 
-	rc = regmap_read(pon->regmap, QPNP_PON_PS_HOLD_RST_CTL(pon), &val);
-	if (rc) {
-		pr_err("Unable to read pon_dbc_ctl rc=%d\n", rc);
+	rc = qpnp_pon_read(pon, QPNP_PON_PS_HOLD_RST_CTL(pon), &val);
+	if (rc)
 		return rc;
-	}
+
 	val &= QPNP_PON_POWER_OFF_MASK;
 
-	return snprintf(buf, QPNP_PON_BUFFER_SIZE, "%d\n", val);
+	return scnprintf(buf, QPNP_PON_BUFFER_SIZE, "%u\n", val);
 }
 
 static ssize_t pshold_reboot_store(struct device *dev,
@@ -520,6 +519,9 @@ static ssize_t pshold_reboot_store(struct device *dev,
 	if (rc)
 		return rc;
 
+	if (value >= PON_POWER_OFF_MAX_TYPE)
+		return -EINVAL;
+
 	rc = qpnp_pon_system_pwr_off(value);
 	if (rc < 0)
 		return rc;
@@ -533,20 +535,17 @@ static ssize_t kpdpwr_reset_show(struct device *dev,
 				 struct device_attribute *attr, char *buf)
 {
 	struct qpnp_pon *pon = dev_get_drvdata(dev);
-	int val;
+	unsigned int val;
 	int rc;
 
-	rc = regmap_read(pon->regmap, QPNP_PON_KPDPWR_S2_CNTL2(pon), &val);
-	if (rc) {
-		pr_err("Unable to read pon_dbc_ctl rc=%d\n", rc);
+	rc = qpnp_pon_read(pon, QPNP_PON_KPDPWR_S2_CNTL2(pon), &val);
+	if (rc)
 		return rc;
-	}
 
 	val &= QPNP_PON_S2_RESET_ENABLE;
 	val = val >> 7;
 
-	return snprintf(buf, QPNP_PON_BUFFER_SIZE, "%d\n", val);
-
+	return scnprintf(buf, QPNP_PON_BUFFER_SIZE, "%u\n", val);
 }
 
 static ssize_t kpdpwr_reset_store(struct device *dev,
@@ -564,10 +563,14 @@ static ssize_t kpdpwr_reset_store(struct device *dev,
 	if (rc)
 		return rc;
 
-	value = value << 7;
-	value &= QPNP_PON_S2_RESET_ENABLE;
+	if (value > 1)
+		return -EINVAL;
 
-	rc = regmap_write(pon->regmap, QPNP_PON_KPDPWR_S2_CNTL2(pon), value);
+	rc = qpnp_pon_masked_write(pon, QPNP_PON_KPDPWR_S2_CNTL2(pon),
+				   QPNP_PON_S2_RESET_ENABLE,
+				   value ? QPNP_PON_S2_RESET_ENABLE : 0);
+	if (rc)
+		return rc;
 
 	return size;
 }
@@ -2482,6 +2485,7 @@ static int qpnp_pon_probe(struct platform_device *pdev)
 		if (rc) {
 			dev_err(dev, "sysfs pshold reboot file creation failed, rc=%d\n",
 				 rc);
+			device_remove_file(dev, &dev_attr_debounce_us);
 			return rc;
 		}
 
@@ -2489,6 +2493,8 @@ static int qpnp_pon_probe(struct platform_device *pdev)
 		if (rc) {
 			dev_err(dev, "sysfs kpdpwr reset file creation failed, rc=%d\n",
 				 rc);
+			device_remove_file(dev, &dev_attr_pshold_reboot);
+			device_remove_file(dev, &dev_attr_debounce_us);
 			return rc;
 		}
 	}

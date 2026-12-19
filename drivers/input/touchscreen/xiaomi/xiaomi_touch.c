@@ -167,6 +167,10 @@ static struct xiaomi_touch xiaomi_touch_dev = {
 	.palm_mutex = __MUTEX_INITIALIZER(xiaomi_touch_dev.palm_mutex),
 	.psensor_mutex = __MUTEX_INITIALIZER(xiaomi_touch_dev.psensor_mutex),
 	.wait_queue = __WAIT_QUEUE_HEAD_INITIALIZER(xiaomi_touch_dev.wait_queue),
+#ifdef CONFIG_TOUCHSCREEN_NEW_PEN_CONNECT_STRATEGY
+	.pen_connect_strategy_mutex =
+		__MUTEX_INITIALIZER(xiaomi_touch_dev.pen_connect_strategy_mutex),
+#endif
 };
 
 struct xiaomi_touch *xiaomi_touch_dev_get(int minor)
@@ -597,6 +601,56 @@ static ssize_t resolution_factor_show(struct device *dev,
 	return snprintf(buf, PAGE_SIZE, "%d", factor);
 }
 
+#ifdef CONFIG_TOUCHSCREEN_NEW_PEN_CONNECT_STRATEGY
+int update_pen_connect_strategy_value(bool pen_active)
+{
+	char *envp[2];
+
+	mutex_lock(&xiaomi_touch_dev.pen_connect_strategy_mutex);
+
+	if (!touch_pdata || !xiaomi_touch_dev.dev) {
+		mutex_unlock(&xiaomi_touch_dev.pen_connect_strategy_mutex);
+		return -ENODEV;
+	}
+
+	MI_TOUCH_LOGI(1, "%s %s: pen_active = %d\n", MI_TAG, __func__,
+		      pen_active);
+	touch_pdata->pen_active = pen_active;
+
+	/* notify surfaceflinger */
+	envp[0] = "SOURCE=sysfs";
+	envp[1] = NULL;
+	kobject_uevent_env(&xiaomi_touch_dev.dev->kobj, KOBJ_CHANGE, envp);
+	sysfs_notify(&xiaomi_touch_dev.dev->kobj, NULL,
+		     "pen_connect_strategy");
+
+	mutex_unlock(&xiaomi_touch_dev.pen_connect_strategy_mutex);
+	return 0;
+}
+EXPORT_SYMBOL_GPL(update_pen_connect_strategy_value);
+
+static ssize_t pen_connect_strategy_show(struct device *dev,
+					 struct device_attribute *attr,
+					 char *buf)
+{
+	struct xiaomi_touch_pdata *pdata = dev_get_drvdata(dev);
+	ssize_t count;
+
+	if (!pdata)
+		return -ENODEV;
+	if (!buf)
+		return -EINVAL;
+
+	count = scnprintf(buf, PAGE_SIZE, "%d\n", pdata->pen_active);
+	MI_TOUCH_LOGI(1, "%s %s: pen_active = %d\n", MI_TAG, __func__,
+		      pdata->pen_active);
+
+	return count;
+}
+
+static DEVICE_ATTR(pen_connect_strategy, 0444, pen_connect_strategy_show, NULL);
+#endif
+
 static DEVICE_ATTR(palm_sensor, (S_IRUGO | S_IWUSR | S_IWGRP), palm_sensor_show,
 		   palm_sensor_store);
 
@@ -636,7 +690,11 @@ static struct attribute *touch_attr_group[] = {
 #if XIAOMI_ROI
 	&dev_attr_partial_diff_data.attr,
 #endif
-	&dev_attr_resolution_factor.attr, NULL,
+	&dev_attr_resolution_factor.attr,
+#ifdef CONFIG_TOUCHSCREEN_NEW_PEN_CONNECT_STRATEGY
+	&dev_attr_pen_connect_strategy.attr,
+#endif
+	NULL,
 };
 
 static const struct of_device_id xiaomi_touch_of_match[] = {

@@ -48,6 +48,8 @@ static ssize_t xlogchar_read(struct file *file, char __user *buf, size_t count,
 	int err;
 	size_t copy_bytes;
 
+	if (!count)
+		return 0;
 	if (do_div(temp, XLOGPKG_SIZE) || (count > XLOGBUF_SIZE)) {
 		pr_err("xlog: invalide count %zu\n", count);
 		return -EBADMSG;
@@ -59,7 +61,7 @@ static ssize_t xlogchar_read(struct file *file, char __user *buf, size_t count,
 	mutex_lock(&xlogdriver->xlog_mutex);
 	while ((XLOGBUF_SIZE - xlogdriver->free_size) < count) {
 		mutex_unlock(&xlogdriver->xlog_mutex);
-		pr_info("%s going to sleep\n", __func__);
+		pr_debug("%s going to sleep\n", __func__);
 
 		err = wait_event_interruptible(
 			xlogdriver->wait_q,
@@ -67,7 +69,7 @@ static ssize_t xlogchar_read(struct file *file, char __user *buf, size_t count,
 		if (err == -ERESTARTSYS)
 			return -ERESTARTSYS;
 
-		pr_info("%s wakeup\n", __func__);
+		pr_debug("%s wakeup\n", __func__);
 		mutex_lock(&xlogdriver->xlog_mutex);
 	}
 	if (XLOGBUF_SIZE < xlogdriver->readindex + count) {
@@ -75,14 +77,27 @@ static ssize_t xlogchar_read(struct file *file, char __user *buf, size_t count,
 		err = copy_to_user(
 			buf, (void *)(xlogdriver->buf + xlogdriver->readindex),
 			copy_bytes);
+		if (err) {
+			mutex_unlock(&xlogdriver->xlog_mutex);
+			return -EFAULT;
+		}
 		err = copy_to_user(buf + copy_bytes, (void *)(xlogdriver->buf),
 				   count - copy_bytes);
+		if (err) {
+			mutex_unlock(&xlogdriver->xlog_mutex);
+			return -EFAULT;
+		}
 		xlogdriver->readindex = count - copy_bytes;
 	} else {
 		err = copy_to_user(
 			buf, (void *)(xlogdriver->buf + xlogdriver->readindex),
 			count);
-		xlogdriver->readindex += count;
+		if (err) {
+			mutex_unlock(&xlogdriver->xlog_mutex);
+			return -EFAULT;
+		}
+		xlogdriver->readindex =
+			(xlogdriver->readindex + count) % XLOGBUF_SIZE;
 	}
 	xlogdriver->free_size += count;
 	mutex_unlock(&xlogdriver->xlog_mutex);
@@ -96,7 +111,9 @@ static ssize_t xlogchar_write(struct file *file, const char __user *buf,
 	size_t copy_bytes;
 	u64 temp = count;
 
-	pr_info("%s: count is %zu\n", __func__, count);
+	pr_debug("%s: count is %zu\n", __func__, count);
+	if (!count)
+		return 0;
 	if (do_div(temp, XLOGPKG_SIZE) || (count > XLOGBUF_SIZE)) {
 		pr_err("xlog: invalide count %zu\n", count);
 		return -EBADMSG;
@@ -112,17 +129,31 @@ static ssize_t xlogchar_write(struct file *file, const char __user *buf,
 		copy_bytes = XLOGBUF_SIZE - xlogdriver->writeindex;
 		err = copy_from_user(xlogdriver->buf + xlogdriver->writeindex,
 				     buf, copy_bytes);
+		if (err) {
+			mutex_unlock(&xlogdriver->xlog_mutex);
+			return -EFAULT;
+		}
 		err = copy_from_user(xlogdriver->buf, buf + copy_bytes,
 				     count - copy_bytes);
+		if (err) {
+			mutex_unlock(&xlogdriver->xlog_mutex);
+			return -EFAULT;
+		}
 		xlogdriver->writeindex = count - copy_bytes;
 	} else {
 		err = copy_from_user(xlogdriver->buf + xlogdriver->writeindex,
 				     buf, count);
+		if (err) {
+			mutex_unlock(&xlogdriver->xlog_mutex);
+			return -EFAULT;
+		}
 		xlogdriver->writeindex += count;
+		if (xlogdriver->writeindex == XLOGBUF_SIZE)
+			xlogdriver->writeindex = 0;
 	}
 	xlogdriver->free_size -= count;
 	mutex_unlock(&xlogdriver->xlog_mutex);
-	pr_info("%s wakeup reader\n", __func__);
+	pr_debug("%s wakeup reader\n", __func__);
 	wake_up_interruptible(&xlogdriver->wait_q);
 	return count;
 }
@@ -132,8 +163,11 @@ ssize_t xlogchar_kwrite(const char *buf, size_t count)
 	size_t copy_bytes;
 	u64 temp = count;
 
-	pr_err("%s: start\n", __func__);
-	pr_info("%s: count is %zu\n", __func__, count);
+	if (!xlogdriver || !xlogdriver->buf)
+		return -ENODEV;
+	if (!count)
+		return 0;
+	pr_debug("%s: count is %zu\n", __func__, count);
 	if (do_div(temp, XLOGPKG_SIZE) || (count > XLOGBUF_SIZE)) {
 		pr_err("xlog: invalide count %zu\n", count);
 		return -EBADMSG;
@@ -154,10 +188,12 @@ ssize_t xlogchar_kwrite(const char *buf, size_t count)
 	} else {
 		memcpy(xlogdriver->buf + xlogdriver->writeindex, buf, count);
 		xlogdriver->writeindex += count;
+		if (xlogdriver->writeindex == XLOGBUF_SIZE)
+			xlogdriver->writeindex = 0;
 	}
 	xlogdriver->free_size -= count;
 	mutex_unlock(&xlogdriver->xlog_mutex);
-	pr_info("%s: wakeup reader\n", __func__);
+	pr_debug("%s: wakeup reader\n", __func__);
 	wake_up_interruptible(&xlogdriver->wait_q);
 	return count;
 }
@@ -197,15 +233,24 @@ static int xlogchar_setup_cdev(dev_t devno)
 	xlogdriver->xlogchar_class = class_create(THIS_MODULE, "xlog");
 
 	if (IS_ERR(xlogdriver->xlogchar_class)) {
+		err = PTR_ERR(xlogdriver->xlogchar_class);
 		pr_err("Error creating xlogchar class.\n");
-		return PTR_ERR(xlogdriver->xlogchar_class);
+		cdev_del(xlogdriver->cdev);
+		xlogdriver->cdev = NULL;
+		return err;
 	}
 
 	xlogdriver->xlog_dev = device_create(xlogdriver->xlogchar_class, NULL,
 					     devno, (void *)xlogdriver, "xlog");
 
-	if (!xlogdriver->xlog_dev)
-		return -EIO;
+	if (IS_ERR(xlogdriver->xlog_dev)) {
+		err = PTR_ERR(xlogdriver->xlog_dev);
+		class_destroy(xlogdriver->xlogchar_class);
+		xlogdriver->xlogchar_class = NULL;
+		cdev_del(xlogdriver->cdev);
+		xlogdriver->cdev = NULL;
+		return err;
+	}
 
 	return 0;
 }
@@ -222,8 +267,11 @@ static int __init xlogchar_init(void)
 		return -ENOMEM;
 
 	xlogdriver->buf = kzalloc(XLOGBUF_SIZE, GFP_KERNEL);
-	if (!xlogdriver->buf)
+	if (!xlogdriver->buf) {
+		kfree(xlogdriver);
+		xlogdriver = NULL;
 		return -ENOMEM;
+	}
 
 	mutex_init(&xlogdriver->xlog_mutex);
 	init_waitqueue_head(&xlogdriver->wait_q);
@@ -231,7 +279,7 @@ static int __init xlogchar_init(void)
 	xlogdriver->num = 1;
 	xlogdriver->name = ((void *)xlogdriver) + sizeof(struct xlogchar_dev);
 	xlogdriver->free_size = XLOGBUF_SIZE;
-	strlcpy(xlogdriver->name, "xlog", 4);
+	strlcpy(xlogdriver->name, "xlog", 5);
 	/* Get major number from kernel and initialize */
 	ret = alloc_chrdev_region(&dev, xlogdriver->minor_start,
 				  xlogdriver->num, xlogdriver->name);
@@ -240,12 +288,28 @@ static int __init xlogchar_init(void)
 		xlogdriver->minor_start = MINOR(dev);
 	} else {
 		pr_err("xlog: Major number not allocated\n");
+		kfree(xlogdriver->buf);
+		kfree(xlogdriver);
+		xlogdriver = NULL;
 		return ret;
 	}
 	xlogdriver->cdev = cdev_alloc();
+	if (!xlogdriver->cdev) {
+		unregister_chrdev_region(dev, xlogdriver->num);
+		kfree(xlogdriver->buf);
+		kfree(xlogdriver);
+		xlogdriver = NULL;
+		return -ENOMEM;
+	}
 	ret = xlogchar_setup_cdev(dev);
-	if (ret)
+	if (ret) {
 		pr_err("xlogchar_setup_cdev failed\n");
+		unregister_chrdev_region(dev, xlogdriver->num);
+		kfree(xlogdriver->buf);
+		kfree(xlogdriver);
+		xlogdriver = NULL;
+		return ret;
+	}
 
 	pr_info("%s: done\n", __func__);
 
@@ -257,15 +321,19 @@ static void xlogchar_exit(void)
 	if (xlogdriver) {
 		kfree(xlogdriver->buf);
 		if (xlogdriver->cdev) {
-			/* TODO - Check if device exists before deleting */
-			device_destroy(xlogdriver->xlogchar_class,
-				       MKDEV(xlogdriver->major,
-					     xlogdriver->minor_start));
+			if (!IS_ERR_OR_NULL(xlogdriver->xlogchar_class))
+				device_destroy(xlogdriver->xlogchar_class,
+					       MKDEV(xlogdriver->major,
+						     xlogdriver->minor_start));
 			cdev_del(xlogdriver->cdev);
 		}
-		if (!IS_ERR(xlogdriver->xlogchar_class))
+		if (!IS_ERR_OR_NULL(xlogdriver->xlogchar_class))
 			class_destroy(xlogdriver->xlogchar_class);
+		unregister_chrdev_region(MKDEV(xlogdriver->major,
+					       xlogdriver->minor_start),
+					 xlogdriver->num);
 		kfree(xlogdriver);
+		xlogdriver = NULL;
 	}
 	pr_info("%s: done\n", __func__);
 }

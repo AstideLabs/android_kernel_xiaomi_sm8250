@@ -55,13 +55,13 @@ struct uid_entry {
 
 struct pid_entry {
 	u64 hash_code;
-	char *package;
+	char package[MAX_TASK_COMM_LEN];
 	pid_t pid;
 	struct concurrent_times *concurrent_times;
 	struct hlist_node hash;
+	struct rcu_head rcu;
 	unsigned int max_state;
 	u64 time_in_state[0];
-	struct rcu_head rcu;
 };
 
 /**
@@ -231,16 +231,11 @@ static struct pid_entry *find_or_register_pid_locked(u64 hash_code,
 		kfree(pid_entry);
 		return NULL;
 	}
-	pid_entry->package = kzalloc(MAX_TASK_COMM_LEN, GFP_ATOMIC);
-	if (!pid_entry->package) {
-		kfree(pid_entry);
-		kfree(times);
-		return NULL;
-	}
 
 	strscpy(pid_entry->package, package, MAX_TASK_COMM_LEN);
-	pid_entry->hash_code = hash_string(pid_entry->package);
+	pid_entry->hash_code = hash_code;
 	pid_entry->pid = pid;
+	pid_entry->max_state = max_state;
 	pid_entry->concurrent_times = times;
 
 	hash_add_rcu(sys_app_hash_table, &pid_entry->hash, hash_code);
@@ -650,7 +645,7 @@ void cpufreq_acct_update_power(struct task_struct *p, u64 cputime)
 	uid_t uid = from_kuid_munged(current_user_ns(), task_uid(p));
 	int cpu = 0;
 	pid_t pid;
-	u64 tmp_hash;
+	u64 tmp_hash = 0;
 	struct pid_entry *pid_entry;
 	const char *package_name;
 

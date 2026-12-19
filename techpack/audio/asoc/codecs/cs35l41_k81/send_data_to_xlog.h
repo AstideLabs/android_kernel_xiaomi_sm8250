@@ -17,7 +17,9 @@
 #include <linux/atomic.h>
 #include <linux/poll.h>
 
-extern ssize_t xlogchar_kwrite(const char __user *buf, size_t count);
+#ifdef CONFIG_XLOGCHAR
+extern ssize_t xlogchar_kwrite(const char *buf, size_t count);
+#endif
 
 void send_DC_data_to_xlog(int dc_current_cnt, char *reason);
 int xlog_send_int(int dc_current_cnt, char *reason);

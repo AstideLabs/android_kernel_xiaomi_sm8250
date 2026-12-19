@@ -18,7 +18,7 @@
 #include <linux/poll.h>
 
 #ifdef CONFIG_XLOGCHAR
-extern ssize_t xlogchar_kwrite(const char __user *buf, size_t count);
+extern ssize_t xlogchar_kwrite(const char *buf, size_t count);
 #endif
 
 void send_mbhc_impedance_to_xlog(const unsigned int zl, const unsigned int zr);

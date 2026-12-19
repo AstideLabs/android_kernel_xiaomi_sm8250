@@ -23,6 +23,7 @@
 #include <net/genetlink.h>
 #include <linux/suspend.h>
 #include <linux/cpu_cooling.h>
+#include <linux/power_supply.h>
 #ifdef CONFIG_DRM
 #include <drm/drm_notifier_mi.h>
 #endif
@@ -67,13 +68,26 @@ struct screen_monitor {
 static struct screen_monitor sm;
 #endif
 
+struct usb_monitor {
+	struct notifier_block psy_notifier;
+	int usb_online;
+};
+
+static struct usb_monitor usb_state;
+static atomic_t charger_mode = ATOMIC_INIT(-1);
+
 static struct device thermal_message_dev;
 static atomic_t switch_mode = ATOMIC_INIT(-1);
+static atomic_t balance_mode = ATOMIC_INIT(0);
 static atomic_t temp_state = ATOMIC_INIT(0);
+static atomic_t modem_limit = ATOMIC_INIT(0);
+static atomic_t market_download_limit = ATOMIC_INIT(0);
+static atomic_t board_sensor_temp_comp_default = ATOMIC_INIT(0);
 static DEFINE_MUTEX(thermal_message_lock);
 static char boost_buf[128];
 static const char *board_sensor;
 static char board_sensor_temp[128];
+static char board_sensor_second_temp[128];
 static const char *ambient_sensor;
 static char ambient_sensor_temp[128];
 
@@ -1720,6 +1734,16 @@ static DEVICE_ATTR(screen_state, 0644,
 #endif
 
 static ssize_t
+usb_online_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n",
+			 READ_ONCE(usb_state.usb_online));
+}
+
+static DEVICE_ATTR_RO(usb_online);
+
+static ssize_t
 thermal_sconfig_show(struct device *dev,
 				      struct device_attribute *attr, char *buf)
 {
@@ -1736,7 +1760,7 @@ thermal_sconfig_store(struct device *dev,
 	ret = kstrtoint(buf, 10, &val);
 	if (ret)
 		return ret;
-	if (val < 0)
+	if (val < -1)
 		return -EINVAL;
 
 	atomic_set(&switch_mode, val);
@@ -1746,6 +1770,58 @@ thermal_sconfig_store(struct device *dev,
 
 static DEVICE_ATTR(sconfig, 0664,
 		   thermal_sconfig_show, thermal_sconfig_store);
+
+static ssize_t
+charger_temp_show(struct device *dev,
+		  struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", atomic_read(&charger_mode));
+}
+
+static ssize_t
+charger_temp_store(struct device *dev,
+		   struct device_attribute *attr, const char *buf, size_t len)
+{
+	int val;
+	int ret;
+
+	ret = kstrtoint(buf, 10, &val);
+	if (ret)
+		return ret;
+
+	atomic_set(&charger_mode, val);
+
+	return len;
+}
+
+static DEVICE_ATTR(charger_temp, 0664,
+		   charger_temp_show, charger_temp_store);
+
+static ssize_t
+balance_mode_show(struct device *dev,
+		  struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", atomic_read(&balance_mode));
+}
+
+static ssize_t
+balance_mode_store(struct device *dev,
+		   struct device_attribute *attr, const char *buf, size_t len)
+{
+	int val;
+	int ret;
+
+	ret = kstrtoint(buf, 10, &val);
+	if (ret)
+		return ret;
+
+	atomic_set(&balance_mode, val);
+
+	return len;
+}
+
+static DEVICE_ATTR(balance_mode, 0664,
+		   balance_mode_show, balance_mode_store);
 
 static ssize_t
 thermal_boost_show(struct device *dev,
@@ -1789,9 +1865,12 @@ static ssize_t
 thermal_temp_state_store(struct device *dev,
 				      struct device_attribute *attr, const char *buf, size_t len)
 {
-	int val = -1;
+	int val;
+	int ret;
 
-	val = simple_strtol(buf, NULL, 10);
+	ret = kstrtoint(buf, 10, &val);
+	if (ret)
+		return ret;
 
 	atomic_set(&temp_state, val);
 
@@ -1873,6 +1952,121 @@ static DEVICE_ATTR(board_sensor_temp, 0664,
 		thermal_board_sensor_temp_show, thermal_board_sensor_temp_store);
 
 static ssize_t
+board_sensor_second_temp_show(struct device *dev,
+			      struct device_attribute *attr, char *buf)
+{
+	ssize_t ret;
+
+	mutex_lock(&thermal_message_lock);
+	ret = scnprintf(buf, PAGE_SIZE, "%s", board_sensor_second_temp);
+	mutex_unlock(&thermal_message_lock);
+
+	return ret;
+}
+
+static ssize_t
+board_sensor_second_temp_store(struct device *dev,
+			       struct device_attribute *attr,
+			       const char *buf, size_t len)
+{
+	size_t count = min(len, sizeof(board_sensor_second_temp) - 1);
+
+	/* Userspace text is data, never a printf format string. */
+	mutex_lock(&thermal_message_lock);
+	memcpy(board_sensor_second_temp, buf, count);
+	board_sensor_second_temp[count] = '\0';
+	mutex_unlock(&thermal_message_lock);
+
+	return len;
+}
+
+static DEVICE_ATTR(board_sensor_second_temp, 0664,
+		   board_sensor_second_temp_show,
+		   board_sensor_second_temp_store);
+
+static ssize_t
+board_sensor_temp_comp_show(struct device *dev,
+			    struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n",
+			 atomic_read(&board_sensor_temp_comp_default));
+}
+
+static ssize_t
+board_sensor_temp_comp_store(struct device *dev,
+			     struct device_attribute *attr,
+			     const char *buf, size_t len)
+{
+	int val;
+	int ret;
+
+	ret = kstrtoint(buf, 10, &val);
+	if (ret)
+		return ret;
+
+	atomic_set(&board_sensor_temp_comp_default, val);
+
+	return len;
+}
+
+static DEVICE_ATTR(board_sensor_temp_comp, 0664,
+		   board_sensor_temp_comp_show, board_sensor_temp_comp_store);
+
+static ssize_t
+modem_limit_show(struct device *dev,
+		 struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", atomic_read(&modem_limit));
+}
+
+static ssize_t
+modem_limit_store(struct device *dev,
+		  struct device_attribute *attr, const char *buf, size_t len)
+{
+	int val;
+	int ret;
+
+	ret = kstrtoint(buf, 10, &val);
+	if (ret)
+		return ret;
+
+	atomic_set(&modem_limit, val);
+
+	return len;
+}
+
+static DEVICE_ATTR(modem_limit, 0664,
+		   modem_limit_show, modem_limit_store);
+
+static ssize_t
+market_download_limit_show(struct device *dev,
+			   struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n",
+			 atomic_read(&market_download_limit));
+}
+
+static ssize_t
+market_download_limit_store(struct device *dev,
+			    struct device_attribute *attr,
+			    const char *buf, size_t len)
+{
+	int val;
+	int ret;
+
+	ret = kstrtoint(buf, 10, &val);
+	if (ret)
+		return ret;
+
+	atomic_set(&market_download_limit, val);
+
+	return len;
+}
+
+static DEVICE_ATTR(market_download_limit, 0664,
+		   market_download_limit_show, market_download_limit_store);
+
+static ssize_t
 thermal_ambient_sensor_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
@@ -1930,9 +2124,21 @@ static int create_thermal_message_node(void)
 		if (ret < 0)
 			pr_warn("Thermal: create batt message node failed\n");
 #endif
+		ret = sysfs_create_file(&thermal_message_dev.kobj, &dev_attr_usb_online.attr);
+		if (ret < 0)
+			pr_warn("Thermal: create usb online node failed\n");
+
 		ret = sysfs_create_file(&thermal_message_dev.kobj, &dev_attr_sconfig.attr);
 		if (ret < 0)
 			pr_warn("Thermal: create sconfig node failed\n");
+
+		ret = sysfs_create_file(&thermal_message_dev.kobj, &dev_attr_charger_temp.attr);
+		if (ret < 0)
+			pr_warn("Thermal: create charger temp node failed\n");
+
+		ret = sysfs_create_file(&thermal_message_dev.kobj, &dev_attr_balance_mode.attr);
+		if (ret < 0)
+			pr_warn("Thermal: create balance mode node failed\n");
 
 		ret = sysfs_create_file(&thermal_message_dev.kobj, &dev_attr_boost.attr);
 		if (ret < 0)
@@ -1954,6 +2160,22 @@ static int create_thermal_message_node(void)
 		if (ret < 0)
 			pr_warn("Thermal: create board sensor temp node failed\n");
 
+		ret = sysfs_create_file(&thermal_message_dev.kobj, &dev_attr_board_sensor_second_temp.attr);
+		if (ret < 0)
+			pr_warn("Thermal: create board sensor second temp node failed\n");
+
+		ret = sysfs_create_file(&thermal_message_dev.kobj, &dev_attr_board_sensor_temp_comp.attr);
+		if (ret < 0)
+			pr_warn("Thermal: create board sensor temp comp node failed\n");
+
+		ret = sysfs_create_file(&thermal_message_dev.kobj, &dev_attr_modem_limit.attr);
+		if (ret < 0)
+			pr_warn("Thermal: create modem limit node failed\n");
+
+		ret = sysfs_create_file(&thermal_message_dev.kobj, &dev_attr_market_download_limit.attr);
+		if (ret < 0)
+			pr_warn("Thermal: create market download limit node failed\n");
+
 		ret = sysfs_create_file(&thermal_message_dev.kobj, &dev_attr_ambient_sensor.attr);
 		if (ret < 0)
 			pr_warn("Thermal: create ambient sensor node failed\n");
@@ -1967,12 +2189,19 @@ static int create_thermal_message_node(void)
 
 static void destroy_thermal_message_node(void)
 {
+	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_market_download_limit.attr);
+	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_modem_limit.attr);
+	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_board_sensor_temp_comp.attr);
+	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_board_sensor_second_temp.attr);
 	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_board_sensor_temp.attr);
 	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_board_sensor.attr);
 	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_cpu_limits.attr);
 	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_temp_state.attr);
 	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_boost.attr);
+	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_balance_mode.attr);
+	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_charger_temp.attr);
 	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_sconfig.attr);
+	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_usb_online.attr);
 	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_ambient_sensor_temp.attr);
 	sysfs_remove_file(&thermal_message_dev.kobj, &dev_attr_ambient_sensor.attr);
 #ifdef CONFIG_DRM
@@ -2029,6 +2258,28 @@ static int screen_state_for_thermal_callback(struct notifier_block *nb,
 }
 #endif
 
+static int usb_online_callback(struct notifier_block *nb,
+		unsigned long val, void *data)
+{
+	struct power_supply *psy = data;
+	union power_supply_propval ret = {0,};
+	int err;
+
+	if (!psy || !psy->desc || strcmp(psy->desc->name, "usb"))
+		return NOTIFY_OK;
+
+	err = power_supply_get_property(psy, POWER_SUPPLY_PROP_ONLINE, &ret);
+	if (err) {
+		pr_err("usb online read error:%d\n", err);
+		return NOTIFY_OK;
+	}
+
+	WRITE_ONCE(usb_state.usb_online, ret.intval);
+	sysfs_notify(&thermal_message_dev.kobj, NULL, "usb_online");
+
+	return NOTIFY_OK;
+}
+
 static int __init thermal_init(void)
 {
 	int result;
@@ -2077,6 +2328,12 @@ static int __init thermal_init(void)
 	}
 #endif
 
+	usb_state.psy_notifier.notifier_call = usb_online_callback;
+	result = power_supply_reg_notifier(&usb_state.psy_notifier);
+	if (result < 0)
+		pr_warn("Thermal: register usb online callback failed, return %d\n",
+			result);
+
 	return 0;
 
 exit_zone_parse:
@@ -2096,6 +2353,7 @@ error:
 
 static void thermal_exit(void)
 {
+	power_supply_unreg_notifier(&usb_state.psy_notifier);
 #ifdef CONFIG_DRM
 	mi_drm_unregister_client(&sm.thermal_notifier);
 #endif

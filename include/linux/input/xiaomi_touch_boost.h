@@ -5,6 +5,7 @@
 #include <linux/types.h>
 
 #define XIAOMI_LPM_EVENT_INPUT 0x1
+#define XIAOMI_LPM_EVENT_FCAM 0x2
 
 #if defined(CONFIG_XIAOMI_MIUI) && defined(CONFIG_CPU_BOOST)
 extern void touch_irq_boost(void);

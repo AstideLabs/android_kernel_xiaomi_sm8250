@@ -23,21 +23,21 @@
 #include <linux/power/ln8282.h>
 /* add for get hw country */
 #include <soc/qcom/socinfo.h>
-#include "rx1619_cas.h"
+#include "rx1619.h"
 
-#define rx1619_DRIVER_NAME "rx1619"
+#define rx1619_DRIVER_NAME      "rx1619"
 
-#define GOOD 0
-#define STILL 1
-#define LIMIT 2
-#define EPP_MODE 1
-#define BPP_MODE 0
-#define MIN_VOUT 4000
-#define MAX_VOUT 15000
-#define AP_REV_DATA_OK 0xaa
-#define AP_SENT_DATA_OK 0x55
+#define GOOD                 0
+#define STILL                1
+#define LIMIT                2
+#define EPP_MODE             1
+#define BPP_MODE             0
+#define MIN_VOUT            4000
+#define MAX_VOUT            15000
+#define AP_REV_DATA_OK       0xaa
+#define AP_SENT_DATA_OK      0x55
 #define PRIVATE_VBUCK_SET_CMD 0x80
-#define PRIVATE_ID_CMD 0x86
+#define PRIVATE_ID_CMD       0x86
 #define PRIVATE_USB_TYPE_CMD 0x87
 #define PRIVATE_FAST_CHG_CMD 0x88
 #define PRIVATE_PRODUCT_TEST_CMD 0x8D
@@ -48,18 +48,18 @@
 
 /*adapter type*/
 #define ADAPTER_NONE 0x00
-#define ADAPTER_SDP 0x01
-#define ADAPTER_CDP 0x02
-#define ADAPTER_DCP 0x03
-#define ADAPTER_QC2 0x05
-#define ADAPTER_QC3 0x06
-#define ADAPTER_PD 0x07
-#define ADAPTER_AUTH_FAILED 0x08
-#define ADAPTER_XIAOMI_QC3 0x09
-#define ADAPTER_XIAOMI_PD 0x0a
-#define ADAPTER_ZIMI_CAR_POWER 0x0b
-#define ADAPTER_XIAOMI_PD_40W 0x0c
-#define ADAPTER_VOICE_BOX 0x0d
+#define ADAPTER_SDP  0x01
+#define ADAPTER_CDP  0x02
+#define ADAPTER_DCP  0x03
+#define ADAPTER_QC2  0x05
+#define ADAPTER_QC3  0x06
+#define ADAPTER_PD   0x07
+#define ADAPTER_AUTH_FAILED   0x08
+#define ADAPTER_XIAOMI_QC3    0x09
+#define ADAPTER_XIAOMI_PD     0x0a
+#define ADAPTER_ZIMI_CAR_POWER    0x0b
+#define ADAPTER_XIAOMI_PD_40W     0x0c
+#define ADAPTER_VOICE_BOX     0x0d
 #define ADAPTER_XIAOMI_PD_45W 0x0e
 #define ADAPTER_XIAOMI_PD_60W 0x0f
 #define ADAPTER_XIAOMI_PD_100W 0x10
@@ -68,74 +68,79 @@
 //0110:QC3-other, 0111:PD, 1000:fail charger, 1001:QC3-27W, 1010:PD-27W
 #define EPP_MODE_CURRENT 600000
 #define DC_OTHER_CURRENT 750000
-#define DC_LOW_CURRENT 200000 //200mA
+#define DC_LOW_CURRENT 200000	//200mA
 #define DC_DCP_CURRENT 700000
 #define DC_CDP_CURRENT 800000
 #define DC_QC2_CURRENT 1000000
 #define DC_QC3_CURRENT 1800000
 #define DC_QC3_BPP_CURRENT 900000
 #define DC_TURBO_CURRENT 1100000
-#define DC_QC3_20W_CURRENT 2100000 //2.1A
-#define DC_PD_CURRENT 1000000
-#define DC_PD_20W_CURRENT 2000000 //2A
-#define DC_PD_40W_CURRENT 3100000 //3.1A
+#define DC_QC3_20W_CURRENT 2100000	//2.1A
+#define DC_PD_CURRENT      1000000
+#define DC_PD_20W_CURRENT  2000000	//2A
+#define DC_PD_40W_CURRENT  3100000	//3.1A
 #define DC_BPP_CURRENT 850000
 #define DC_SDP_CURRENT 500000
 #define SCREEN_OFF_FUL_CURRENT 250000
 #define DC_FULL_CURRENT 350000
 #define DC_BPP_AUTH_FAIL_CURRENT 750000
-#define USB_20W_PLUS_BASE_CURRENT_UA 1000000 //1.0A
-#define USB_20W_PLUS_CURRENT_UA 1800000 //1.8A
+#define USB_20W_PLUS_BASE_CURRENT_UA 1000000	//1.0A
+#define USB_20W_PLUS_CURRENT_UA 1800000	//1.8A
 
-#define ADAPTER_DEFAULT_VOL 6000
-#define ADAPTER_BPP_LIMIT_VOL 6500
-#define ADAPTER_VOUT_LIMIT_VOL 6000
-#define ADAPTER_BPP_PLUS_VOL 9000
-#define ADAPTER_EPP_QC3_VOL 11000
-#define EPP_VOL_THRESHOLD 12000
-#define ADAPTER_EPP_MI_VOL 15000
-#define ADAPTER_BPP_QC2_VOL 6500
+#define ADAPTER_DEFAULT_VOL	6000
+#define ADAPTER_BPP_LIMIT_VOL	6500
+#define ADAPTER_VOUT_LIMIT_VOL	6000
+#define ADAPTER_BPP_PLUS_VOL	9000
+#define ADAPTER_EPP_QC3_VOL	11000
+#define EPP_VOL_THRESHOLD	12000
+#define ADAPTER_EPP_MI_VOL	15000
+#define ADAPTER_BPP_QC2_VOL	6500
 
-#define LIMIT_SOC 95
-#define FULL_SOC 100
-#define LIMIT_EPP_IOUT 500
-#define EXCHANGE_9V 0x0
-#define EXCHANGE_5V 0x1
-#define EXCHANGE_15V 0x0
-#define EXCHANGE_10V 0x1
-#define ICL_EXCHANGE_COUNT 2 /*5 = 1min */
+#define LIMIT_SOC		95
+#define FULL_SOC		100
+#define LIMIT_EPP_IOUT		500
+#define EXCHANGE_9V		0x0
+#define EXCHANGE_5V		0x1
+#define EXCHANGE_15V		0x0
+#define EXCHANGE_10V		0x1
+#define ICL_EXCHANGE_COUNT	2	/*5 = 1min */
 #define LIMIT_EPP_IOUT 500
 #define LIMIT_BPP_IOUT 500
-#define HIGH_THERMAL_LEVEL_THR 12
+#define HIGH_THERMAL_LEVEL_THR		12
 
 /* used registers define */
-#define REG_RX_SENT_CMD 0x0000
-#define REG_RX_SENT_DATA1 0x0001
-#define REG_RX_SENT_DATA2 0x0002
-#define REG_RX_SENT_DATA3 0x0003
-#define REG_RX_SENT_DATA4 0x0004
-#define REG_RX_SENT_DATA5 0x0005
-#define REG_RX_SENT_DATA6 0x0006
-#define REG_RX_REV_CMD 0x0020
-#define REG_RX_REV_DATA1 0x0021
-#define REG_RX_REV_DATA2 0x0022
-#define REG_RX_REV_DATA3 0x0023
-#define REG_RX_REV_DATA4 0x0024
+#define REG_RX_SENT_CMD      0x0000
+#define REG_RX_SENT_DATA1    0x0001
+#define REG_RX_SENT_DATA2    0x0002
+#define REG_RX_SENT_DATA3    0x0003
+#define REG_RX_SENT_DATA4    0x0004
+#define REG_RX_SENT_DATA5    0x0005
+#define REG_RX_SENT_DATA6    0x0006
+#define REG_RX_REV_CMD       0x0020
+#define REG_RX_REV_DATA1     0x0021
+#define REG_RX_REV_DATA2     0x0022
+#define REG_RX_REV_DATA3     0x0023
+#define REG_RX_REV_DATA4     0x0024
 
-#define REG_CEP_VALUE 0x0008
-#define REG_RX_VOUT 0x0009
-#define REG_RX_VRECT 0x000a
-#define REG_RX_IOUT 0x000b
+#define REG_CEP_VALUE        0x0008
+#define REG_RX_VOUT          0x0009
+#define REG_RX_VRECT         0x000a
+#define REG_RX_IOUT          0x000b
 
-#define REG_AP_RX_COMM 0x000C
-#define ADDR_RX 256
-#define ADDR_TX 4864
+#define REG_AP_RX_COMM       0x000C
+#define ADDR_RX              256
+#define ADDR_TX              4864
 
-#define ID_CMD 0x3b
-#define AUTH_CMD 0x86
-#define UUID_CMD 0x90
+#define ID_CMD               0x3b
+#define AUTH_CMD             0x86
+#define UUID_CMD             0x90
 
-u8 fod_param[8] = { 0x44, 0x64, 0x44, 0x78, 0x3A, 0x67, 0x37, 0x67 };
+u8 fod_param[8] = {
+	0x44, 0x64,
+	0x44, 0x78,
+	0x3A, 0x67,
+	0x37, 0x67
+};
 
 static struct rx1619_chg *g_chip;
 static int g_Delta;
@@ -165,17 +170,17 @@ static int rx_get_reverse_chg_mode(struct rx1619_chg *chip);
 static int rx_set_reverse_gpio(struct rx1619_chg *chip, int enable);
 static int rx_set_reverse_chg_mode(struct rx1619_chg *chip, int enable);
 
-#define BOOT_AREA 0
-#define RX_AREA 1
-#define TX_AREA 2
+#define BOOT_AREA   0
+#define RX_AREA     1
+#define TX_AREA     2
 
 #define NORMAL_MODE 0x1
-#define TAPER_MODE 0x2
-#define FULL_MODE 0x3
-#define RECHG_MODE 0x4
+#define TAPER_MODE  0x2
+#define FULL_MODE   0x3
+#define RECHG_MODE  0x4
 
 //fw version to update
-#define FW_VERSION 0x15
+#define FW_VERSION  0x15
 
 struct rx1619_chg {
 	char *name;
@@ -206,9 +211,9 @@ struct rx1619_chg {
 	struct delayed_work cmd_timeout_work;
 	struct delayed_work fw_download_work;
 	struct delayed_work pan_tx_work;
-	struct delayed_work voice_tx_work;
-	struct delayed_work train_tx_work;
-	struct delayed_work rx_first_boot;
+	struct delayed_work     voice_tx_work;
+	struct delayed_work     train_tx_work;
+	struct delayed_work     rx_first_boot;
 	struct mutex wireless_chg_lock;
 	struct mutex wireless_chg_int_lock;
 	struct mutex sysfs_op_lock;
@@ -278,7 +283,7 @@ struct rx1619_chg {
 	bool disable_bq;
 	bool is_urd_device;
 	bool wait_for_reverse_test;
-	struct votable *fcc_votable;
+	struct votable          *fcc_votable;
 };
 
 /*extern char *saved_command_line;
@@ -307,7 +312,7 @@ static int rx1619_read(struct rx1619_chg *chip, u8 *val, u16 addr)
 
 	rc = regmap_read(chip->regmap, addr, &temp);
 	if (rc >= 0) {
-		*val = (u8)temp;
+		*val = (u8) temp;
 		//dev_err(chip->dev, "[rx1619] [%s] [0x%04x] = [0x%x] \n", __func__, addr, *val);
 	}
 
@@ -330,7 +335,7 @@ static int rx1619_write(struct rx1619_chg *chip, u8 val, u16 addr)
 //mode2,3,4: gain_code = gain/1000*65535; offset_code = offset/10
 void rx1619_set_fod_param(struct rx1619_chg *chip, u8 mode)
 {
-	rx1619_write(chip, 0x85, REG_RX_SENT_CMD); //send fod parameters
+	rx1619_write(chip, 0x85, REG_RX_SENT_CMD);	//send fod parameters
 
 	if (mode == 1) {
 		rx1619_write(chip, 0x1, REG_RX_SENT_DATA1);
@@ -369,10 +374,9 @@ void rx1619_set_fod_param(struct rx1619_chg *chip, u8 mode)
 void rx1619_set_adap_vol(struct rx1619_chg *chip, u16 mv)
 {
 	dev_info(chip->dev, "set adapter vol to %d\n", mv);
-	rx1619_write(chip, PRIVATE_FAST_CHG_CMD,
-		     REG_RX_SENT_CMD); //0x87 usb type req
-	rx1619_write(chip, mv & 0xff, REG_RX_SENT_DATA1); //LSB
-	rx1619_write(chip, (mv >> 8) & 0xff, REG_RX_SENT_DATA2); //MSB
+	rx1619_write(chip, PRIVATE_FAST_CHG_CMD, REG_RX_SENT_CMD);	//0x87 usb type req
+	rx1619_write(chip, mv & 0xff, REG_RX_SENT_DATA1);	//LSB
+	rx1619_write(chip, (mv >> 8) & 0xff, REG_RX_SENT_DATA2);	//MSB
 	rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM);
 }
 
@@ -390,16 +394,14 @@ static u8 oob_check_sum(u8 *buf, u32 size)
 
 static int rx1619_set_ept(struct rx1619_chg *chip)
 {
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 	int ept = 0;
 	u8 ept_raw = 0x0b;
 	u8 header[2] = { 0 };
 	u8 chksum[4] = { 0 };
 	int rc;
 
-	header[1] = 0x02; //add the ept header
+	header[1] = 0x02;	//add the ept header
 
 	chksum[0] = header[1];
 	chksum[1] = ept_raw;
@@ -429,12 +431,10 @@ static int rx1619_set_rpp(struct rx1619_chg *chip)
 	int64_t rpp_ul = 0;
 	u8 header[2] = { 0 };
 	u8 chksum[4] = { 0 };
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 	int rc;
 
-	header[1] = 0x31; //add the rpp header
+	header[1] = 0x31;	//add the rpp header
 
 	chksum[0] = header[1];
 	chksum[1] = chip->rpp_val[0];
@@ -467,12 +467,10 @@ static int rx1619_set_cep(struct rx1619_chg *chip)
 	int cep = 0;
 	u8 header[2] = { 0 };
 	u8 chksum[4] = { 0 };
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 	int rc;
 
-	header[1] = 0x03; //add the rpp header
+	header[1] = 0x03;	//add the rpp header
 
 	chksum[0] = header[1];
 	chksum[1] = chip->cep_val;
@@ -496,8 +494,8 @@ static int rx1619_set_cep(struct rx1619_chg *chip)
 
 static void rx1619_oob_set_ept_work(struct work_struct *work)
 {
-	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, oob_set_ept_work.work);
+	struct rx1619_chg *chip = container_of(work, struct rx1619_chg,
+					       oob_set_ept_work.work);
 
 	rx1619_set_ept(chip);
 
@@ -508,7 +506,7 @@ unsigned int rx1619_get_cep_value(struct rx1619_chg *chip)
 {
 	u8 data = 0;
 
-	rx1619_read(chip, &data, REG_CEP_VALUE); //cep-0x0008
+	rx1619_read(chip, &data, REG_CEP_VALUE);	//cep-0x0008
 	dev_info(chip->dev, "[%s] cep value=0x%x \n", __func__, data);
 
 	return data;
@@ -516,7 +514,7 @@ unsigned int rx1619_get_cep_value(struct rx1619_chg *chip)
 
 void rx1619_set_ble_status(struct rx1619_chg *chip, u8 data)
 {
-	rx1619_write(chip, 0x8b, REG_RX_SENT_CMD); //0x8b sent BLEOK
+	rx1619_write(chip, 0x8b, REG_RX_SENT_CMD);	//0x8b sent BLEOK
 	rx1619_write(chip, data, REG_RX_SENT_DATA1);
 	rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM);
 	dev_info(chip->dev, "[%s] AP sent ble_OK status = 0x%x\n", __func__,
@@ -525,19 +523,19 @@ void rx1619_set_ble_status(struct rx1619_chg *chip, u8 data)
 
 void rx1619_request_low_addr(struct rx1619_chg *chip)
 {
-	rx1619_write(chip, 0x8e, REG_RX_SENT_CMD); //0x8e request low addr
-	rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM); //0x8b sent BLEOK
+	rx1619_write(chip, 0x8e, REG_RX_SENT_CMD);	//0x8e request low addr
+	rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM);	//0x8b sent BLEOK
 }
 
 void rx1619_request_high_addr(struct rx1619_chg *chip)
 {
-	rx1619_write(chip, 0x8f, REG_RX_SENT_CMD); //0x8f request high addr
-	rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM); //0x8b sent BLEOK
+	rx1619_write(chip, 0x8f, REG_RX_SENT_CMD);	//0x8f request high addr
+	rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM);	//0x8b sent BLEOK
 }
 
 void rx1619_request_uuid(struct rx1619_chg *chip, int is_epp)
 {
-	rx1619_write(chip, UUID_CMD, REG_RX_SENT_CMD); //0x8f request high addr
+	rx1619_write(chip, UUID_CMD, REG_RX_SENT_CMD);	//0x8f request high addr
 
 	if (is_epp) {
 		rx1619_write(chip, 0x4C, REG_RX_SENT_DATA1);
@@ -547,15 +545,13 @@ void rx1619_request_uuid(struct rx1619_chg *chip, int is_epp)
 		chip->is_compatible_hwid = 1;
 	}
 
-	rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM); //0x8b sent BLEOK
+	rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM);	//0x8b sent BLEOK
 }
 
 void rx1619_sent_tx_mac(struct rx1619_chg *chip)
 {
 	int64_t ble_mac = 0;
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 	uint32_t lens = 6;
 	memcpy(&ble_mac, chip->mac_addr, lens);
 	val.int64val = ble_mac;
@@ -568,8 +564,8 @@ void rx1619_sent_tx_mac(struct rx1619_chg *chip)
 
 void rx1619_oob_set_cep_work(struct work_struct *work)
 {
-	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, oob_set_cep_work.work);
+	struct rx1619_chg *chip = container_of(work, struct rx1619_chg,
+					       oob_set_cep_work.work);
 
 	if (chip->is_oob_ok) {
 		mutex_lock(&chip->wireless_chg_lock);
@@ -646,7 +642,7 @@ unsigned int rx1619_start_tx_function(struct rx1619_chg *chip)
 {
 	u16 ret = 0;
 
-	ret = rx1619_write(chip, 0x20, 0x000d); //0x10 rx, 0x20 tx
+	ret = rx1619_write(chip, 0x20, 0x000d);	//0x10 rx, 0x20 tx
 	dev_info(chip->dev, "[%s] ret = %d\n", __func__, ret);
 
 	return ret;
@@ -709,19 +705,19 @@ unsigned int rx1619_get_tx_vout(struct rx1619_chg *chip)
 }
 */
 
-#define TX_NORMAL 0x00
-#define TX_OVP 0x01
-#define TX_OCP 0x02
-#define TX_UV 0x03
-#define TX_OTP 0x04
-#define TX_FOD 0x05
-#define TX_LOW 0x06
+#define TX_NORMAL	0x00
+#define TX_OVP		0x01
+#define TX_OCP		0x02
+#define TX_UV		0x03
+#define TX_OTP		0x04
+#define TX_FOD		0x05
+#define TX_LOW		0x06
 
 unsigned char rx1619_get_tx_status(struct rx1619_chg *chip)
 {
 	u8 data = 0;
 
-	rx1619_read(chip, &data, 0x000a); //0x000a
+	rx1619_read(chip, &data, 0x000a);	//0x000a
 	dev_err(chip->dev, "[%s] data=%d\n", __func__, data);
 
 	return data;
@@ -733,13 +729,13 @@ ping phase 0x1
 power transfer 0x02
 power limit 0x03
 */
-#define PING 0x1
-#define TRANSFER 0x2
-#define POWER_LIM 0x3
-#define CONFIGURE_CNF 0x4
-#define CONFIGURE_ERR 0x5
+#define PING            0x1
+#define TRANSFER        0x2
+#define POWER_LIM       0x3
+#define CONFIGURE_CNF   0x4
+#define CONFIGURE_ERR   0x5
 #define REVERSE_TEST_DONE 0x06
-#define REVERSE_TEST_READY 0x7
+#define REVERSE_TEST_READY   0x7
 
 unsigned char rx1619_get_tx_phase(struct rx1619_chg *chip)
 {
@@ -756,10 +752,10 @@ unsigned int rx1619_get_rx_vrect(struct rx1619_chg *chip)
 	u16 vrect = 0;
 	u8 data = 0;
 
-	rx1619_read(chip, &data, 0x000A); //vrect-0x000A
+	rx1619_read(chip, &data, 0x000A);	//vrect-0x000A
 	vrect = (data * 27500) >> 8;
-	dev_err(chip->dev, "[rx1619] [%s] data=%d, Vrect=%d mV \n", __func__,
-		data, vrect);
+	dev_err(chip->dev, "[rx1619] [%s] data=%d, Vrect=%d mV \n",
+		__func__, data, vrect);
 
 	return vrect;
 }
@@ -769,10 +765,10 @@ unsigned int rx1619_get_rx_vout(struct rx1619_chg *chip)
 	u16 vout = 0;
 	u8 data = 0;
 
-	rx1619_read(chip, &data, 0x0009); //vout-0x0009
+	rx1619_read(chip, &data, 0x0009);	//vout-0x0009
 	vout = (int)(data * 22500) >> 8;
-	dev_err(chip->dev, "[rx1619] [%s] data=%d, Vout=%d mV \n", __func__,
-		data, vout);
+	dev_err(chip->dev, "[rx1619] [%s] data=%d, Vout=%d mV \n",
+		__func__, data, vout);
 
 	return vout;
 }
@@ -782,13 +778,14 @@ unsigned int rx1619_get_rx_iout(struct rx1619_chg *chip)
 	u16 iout = 0;
 	u8 data = 0;
 
-	rx1619_read(chip, &data, 0x000B); //Iout-0x000B
+	rx1619_read(chip, &data, 0x000B);	//Iout-0x000B
 	iout = (int)(data * 2500) >> 8;
-	dev_err(chip->dev, "[rx1619] [%s] data=%d, iout=%d mA \n", __func__,
-		data, iout);
+	dev_err(chip->dev, "[rx1619] [%s] data=%d, iout=%d mA \n",
+		__func__, data, iout);
 
 	return iout;
 }
+
 
 int rx1619_set_vout(struct rx1619_chg *chip, int volt)
 {
@@ -796,35 +793,34 @@ int rx1619_set_vout(struct rx1619_chg *chip, int volt)
 	u16 vout_set, vrect_set;
 
 	if ((volt < 4000) && (volt > 21000)) {
-		volt = 6000; //6V
+		volt = 6000;	//6V
 	}
 
 	volt += g_Delta;
-	dev_info(chip->dev, "[rx1619] [%s] volt = %d, g_Delta=%d \n", __func__,
-		 volt, g_Delta);
+	dev_info(chip->dev, "[rx1619] [%s] volt = %d, g_Delta=%d \n",
+		 __func__, volt, g_Delta);
 
-	vout_set = (u16)((volt * 3352) >> 16); //(u16)(volt*1023/20000)
-	vrect_set =
-		(u16)(((volt + 200) * 2438) >> 16); //((volt+200)*1023/27500)
-	/*
+	vout_set = (u16) ((volt * 3352) >> 16);	//(u16)(volt*1023/20000)
+	vrect_set = (u16) (((volt + 200) * 2438) >> 16);	//((volt+200)*1023/27500)
+/*
 	dev_info(chip->dev, "[rx1619] [%s] vout_set = 0x%x, vrect_set=0x%x \n",
 				__func__, vout_set, vrect_set);
 */
 
-	value_h = (u8)(vout_set >> 8);
-	value_l = (u8)(vout_set & 0xFF);
+	value_h = (u8) (vout_set >> 8);
+	value_l = (u8) (vout_set & 0xFF);
 	ret = rx1619_write(chip, value_h, 0x0001);
 	ret = rx1619_write(chip, value_l, 0x0002);
-	/*
+/*
 	dev_info(chip->dev, "[rx1619] [%s] vout value_h = 0x%x, value_l=0x%x \n",
 				__func__, value_h, value_l);
 */
 
-	value_h = (u8)(vrect_set >> 8);
-	value_l = (u8)(vrect_set & 0xFF);
+	value_h = (u8) (vrect_set >> 8);
+	value_l = (u8) (vrect_set & 0xFF);
 	ret = rx1619_write(chip, value_h, 0x0003);
 	ret = rx1619_write(chip, value_l, 0x0004);
-	/*
+/*
 	dev_info(chip->dev, "[rx1619] [%s] vrect value_h = 0x%x, value_l=0x%x \n",
 				__func__, value_h, value_l);
 */
@@ -853,13 +849,14 @@ bool rx1619_is_vout_on(struct rx1619_chg *chip)
 	return vout_status;
 }
 
-#define REVERSE_PARAM_CMD 0x13
-#define REVERSE_PARAM_CMD_ADDR 0x0000
-#define REVERSE_PARAM_MODE_ADDE 0x0001
-#define REVERSE_PARAM_IIN_ADDR 0x0002
+#define REVERSE_PARAM_CMD               0x13
+#define REVERSE_PARAM_CMD_ADDR          0x0000
+#define REVERSE_PARAM_MODE_ADDE         0x0001
+#define REVERSE_PARAM_IIN_ADDR          0x0002
 
-#define REVERSE_FOD_COMPENSATION_ADDR 0x0003
-#define REVERSE_FOD_THRESHOLD_ADDR 0x0004
+
+#define REVERSE_FOD_COMPENSATION_ADDR       0x0003
+#define REVERSE_FOD_THRESHOLD_ADDR          0x0004
 
 static void rx1619_set_reverse_fod(struct rx1619_chg *chip, u8 compensation,
 				   u8 threshold)
@@ -927,8 +924,8 @@ static bool rx1619_check_firmware_version(struct rx1619_chg *chip, u8 area)
 
 	for (i = 0; i < 12; i += 4) {
 		/************write_mtp_addr************/
-		addr_h = (u8)(addr >> 8);
-		addr_l = (u8)(addr & 0xff);
+		addr_h = (u8) (addr >> 8);
+		addr_l = (u8) (addr & 0xff);
 		rx1619_write(chip, addr_h, 0x0010);
 		rx1619_write(chip, addr_l, 0x0011);
 		/************write_mtp_addr************/
@@ -964,19 +961,17 @@ static bool rx1619_check_firmware_version(struct rx1619_chg *chip, u8 area)
 	dev_info(chip->dev, "confirm data =0x%x, 0x%x, 0x%x, 0x%x\n",
 		 read_buf[0], read_buf[1], read_buf[2], read_buf[3]);
 
-	dev_info(
-		chip->dev,
-		"chip_data version=0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x\n",
-		read_buf[4], read_buf[5], read_buf[6], read_buf[7], read_buf[8],
-		read_buf[9], read_buf[10], read_buf[11]);
+	dev_info(chip->dev,
+		 "chip_data version=0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x\n",
+		 read_buf[4], read_buf[5], read_buf[6], read_buf[7],
+		 read_buf[8], read_buf[9], read_buf[10], read_buf[11]);
 
-	dev_info(
-		chip->dev,
-		"fw_data version=0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x\n",
-		fw_data[g_fw_data_lenth - 4], fw_data[g_fw_data_lenth - 3],
-		fw_data[g_fw_data_lenth - 2], fw_data[g_fw_data_lenth - 1],
-		fw_data[g_fw_data_lenth - 8], fw_data[g_fw_data_lenth - 7],
-		fw_data[g_fw_data_lenth - 6], fw_data[g_fw_data_lenth - 5]);
+	dev_info(chip->dev,
+		 "fw_data version=0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x, 0x%x\n",
+		 fw_data[g_fw_data_lenth - 4], fw_data[g_fw_data_lenth - 3],
+		 fw_data[g_fw_data_lenth - 2], fw_data[g_fw_data_lenth - 1],
+		 fw_data[g_fw_data_lenth - 8], fw_data[g_fw_data_lenth - 7],
+		 fw_data[g_fw_data_lenth - 6], fw_data[g_fw_data_lenth - 5]);
 
 	if (area == RX_AREA) {
 		if (read_buf[0] == 0x66) {
@@ -1014,9 +1009,7 @@ static bool rx1619_check_firmware_version(struct rx1619_chg *chip, u8 area)
 		}
 	}
 
-	if ((read_buf[7] == fw_data[g_fw_data_lenth - 1]) &&
-	    (read_buf[0] ==
-	     0x66)) { //read_buf[7] is vesion, read_buf[0] is confirm value
+	if ((read_buf[7] == fw_data[g_fw_data_lenth - 1]) && (read_buf[0] == 0x66)) {	//read_buf[7] is vesion, read_buf[0] is confirm value
 		dev_info(chip->dev, "g_fw_data_lenth=%d, fw version = 0x%x\n",
 			 g_fw_data_lenth, (~read_buf[7]) & 0xff);
 		return true;
@@ -1042,7 +1035,7 @@ static bool rx1619_update_fw_confirm_data(struct rx1619_chg *chip, u8 area,
 	rx1619_write(chip, 0x5a, 0x0001);
 	rx1619_write(chip, 0xa5, 0x0003);
 
-	//      rx1619_write(chip, 0x19, 0x0018);
+//      rx1619_write(chip, 0x19, 0x0018);
 	rx1619_write(chip, 0x10, 0x1000);
 	rx1619_write(chip, 0x3e, 0x1130);
 	/************prepare_for_mtp_write************/
@@ -1063,8 +1056,8 @@ static bool rx1619_update_fw_confirm_data(struct rx1619_chg *chip, u8 area,
 
 	addr += (g_fw_data_lenth / 4);
 
-	addr_h = (u8)(addr >> 8);
-	addr_l = (u8)(addr & 0xff);
+	addr_h = (u8) (addr >> 8);
+	addr_l = (u8) (addr & 0xff);
 	rx1619_write(chip, addr_h, 0x0010);
 	rx1619_write(chip, addr_l, 0x0011);
 	/************write_mtp_addr************/
@@ -1099,7 +1092,7 @@ static bool rx1619_update_fw_confirm_data(struct rx1619_chg *chip, u8 area,
 	rx1619_write(chip, 0x55, 0x2017);
 	/************exit dtm************/
 
-	msleep(100); //
+	msleep(100);		//
 
 	/************prepare_for_mtp_read************/
 	rx1619_write(chip, 0x69, 0x2017);
@@ -1117,8 +1110,8 @@ static bool rx1619_update_fw_confirm_data(struct rx1619_chg *chip, u8 area,
 	msleep(10);
 
 	/************write_mtp_addr************/
-	addr_h = (u8)(addr >> 8);
-	addr_l = (u8)(addr & 0xff);
+	addr_h = (u8) (addr >> 8);
+	addr_l = (u8) (addr & 0xff);
 	rx1619_write(chip, addr_h, 0x0010);
 	rx1619_write(chip, addr_l, 0x0011);
 	/************write_mtp_addr************/
@@ -1180,7 +1173,7 @@ static bool rx1619_download_firmware(struct rx1619_chg *chip, u8 area)
 	rx1619_write(chip, 0x5a, 0x0001);
 	rx1619_write(chip, 0xa5, 0x0003);
 
-	//      rx1619_write(chip, 0x19, 0x0018);
+//      rx1619_write(chip, 0x19, 0x0018);
 	rx1619_write(chip, 0x10, 0x1000);
 	rx1619_write(chip, 0x3e, 0x1130);
 	/************prepare_for_mtp_write************/
@@ -1201,8 +1194,8 @@ static bool rx1619_download_firmware(struct rx1619_chg *chip, u8 area)
 		g_fw_data_lenth = sizeof(fw_data_tx);
 		fw_data = fw_data_tx;
 	}
-	addr_h = (u8)(addr >> 8);
-	addr_l = (u8)(addr & 0xff);
+	addr_h = (u8) (addr >> 8);
+	addr_l = (u8) (addr & 0xff);
 	rx1619_write(chip, addr_h, 0x0010);
 	rx1619_write(chip, addr_l, 0x0011);
 	/************write_mtp_addr************/
@@ -1219,8 +1212,7 @@ static bool rx1619_download_firmware(struct rx1619_chg *chip, u8 area)
 		for (j = 0; j < 4; j++) {
 			if (gpio_get_value(chip->power_good_gpio) == 1) {
 				usleep_range(300, 350);
-				if (gpio_get_value(chip->power_good_gpio) ==
-				    0) {
+				if (gpio_get_value(chip->power_good_gpio) == 0) {
 					break;
 				}
 			} else if (gpio_get_value(chip->power_good_gpio) == 0) {
@@ -1228,14 +1220,14 @@ static bool rx1619_download_firmware(struct rx1619_chg *chip, u8 area)
 				count++;
 				break;
 			}
+
 		}
 
 		rx1619_write(chip, fw_data[i + 2], 0x0012);
 		for (j = 0; j < 4; j++) {
 			if (gpio_get_value(chip->power_good_gpio) == 1) {
 				usleep_range(300, 350);
-				if (gpio_get_value(chip->power_good_gpio) ==
-				    0) {
+				if (gpio_get_value(chip->power_good_gpio) == 0) {
 					break;
 				}
 			} else if (gpio_get_value(chip->power_good_gpio) == 0) {
@@ -1243,14 +1235,14 @@ static bool rx1619_download_firmware(struct rx1619_chg *chip, u8 area)
 				count++;
 				break;
 			}
+
 		}
 
 		rx1619_write(chip, fw_data[i + 1], 0x0012);
 		for (j = 0; j < 4; j++) {
 			if (gpio_get_value(chip->power_good_gpio) == 1) {
 				usleep_range(300, 350);
-				if (gpio_get_value(chip->power_good_gpio) ==
-				    0) {
+				if (gpio_get_value(chip->power_good_gpio) == 0) {
 					break;
 				}
 			} else if (gpio_get_value(chip->power_good_gpio) == 0) {
@@ -1258,14 +1250,14 @@ static bool rx1619_download_firmware(struct rx1619_chg *chip, u8 area)
 				count++;
 				break;
 			}
+
 		}
 
 		rx1619_write(chip, fw_data[i + 0], 0x0012);
 		for (j = 0; j < 4; j++) {
 			if (gpio_get_value(chip->power_good_gpio) == 1) {
 				usleep_range(300, 350);
-				if (gpio_get_value(chip->power_good_gpio) ==
-				    0) {
+				if (gpio_get_value(chip->power_good_gpio) == 0) {
 					break;
 				}
 			} else if (gpio_get_value(chip->power_good_gpio) == 0) {
@@ -1273,6 +1265,7 @@ static bool rx1619_download_firmware(struct rx1619_chg *chip, u8 area)
 				count++;
 				break;
 			}
+
 		}
 	}
 	/************write data************/
@@ -1343,8 +1336,8 @@ static int rx1619_check_firmware(struct rx1619_chg *chip, u8 area)
 
 	for (i = 0; i < g_fw_data_lenth; i += 4) {
 		/************write_mtp_addr************/
-		addr_h = (u8)(addr >> 8);
-		addr_l = (u8)(addr & 0xff);
+		addr_h = (u8) (addr >> 8);
+		addr_l = (u8) (addr & 0xff);
 		rx1619_write(chip, addr_h, 0x0010);
 		rx1619_write(chip, addr_l, 0x0011);
 		/************write_mtp_addr************/
@@ -1370,13 +1363,13 @@ static int rx1619_check_firmware(struct rx1619_chg *chip, u8 area)
 			success_count++;
 		} else {
 			j++;
-			if (j >= 50) { //if error adrr >= 50,new IC
+			if (j >= 50) {	//if error adrr >= 50,new IC
 				goto CCC;
 			}
 		}
 	}
 
-CCC:
+      CCC:
 	/***********end************/
 	rx1619_write(chip, 0x00, 0x0017);
 	/***********end************/
@@ -1392,11 +1385,10 @@ CCC:
 	dev_err(chip->dev, "error_conut= %d, success_count=%d\n", j,
 		success_count);
 
-	dev_info(
-		chip->dev,
-		"(sizeof(fw_data_boot)) = %ld (sizeof(fw_data_rx)) = %ld (sizeof(fw_data_tx)) = %ld \n",
-		(sizeof(fw_data_boot)), (sizeof(fw_data_rx)),
-		(sizeof(fw_data_tx)));
+	dev_info(chip->dev,
+		 "(sizeof(fw_data_boot)) = %ld (sizeof(fw_data_rx)) = %ld (sizeof(fw_data_tx)) = %ld \n",
+		 (sizeof(fw_data_boot)), (sizeof(fw_data_rx)),
+		 (sizeof(fw_data_tx)));
 
 	return success_count;
 }
@@ -1441,8 +1433,8 @@ static bool rx1619_push_rx_firmware(struct rx1619_chg *chip)
 	msleep(20);
 
 	/************write_mtp_addr************/
-	addr_h = (u8)(addr >> 8);
-	addr_l = (u8)(addr & 0xff);
+	addr_h = (u8) (addr >> 8);
+	addr_l = (u8) (addr & 0xff);
 	rx1619_write(chip, addr_h, 0x0010);
 	rx1619_write(chip, addr_l, 0x0011);
 	/************write_mtp_addr************/
@@ -1503,8 +1495,8 @@ static bool rx1619_push_rx_firmware(struct rx1619_chg *chip)
 
 	for (i = 0; i < g_fw_data_lenth; i += 4) {
 		/************write_mtp_addr************/
-		addr_h = (u8)(addr >> 8);
-		addr_l = (u8)(addr & 0xff);
+		addr_h = (u8) (addr >> 8);
+		addr_l = (u8) (addr & 0xff);
 		rx1619_write(chip, addr_h, 0x0010);
 		rx1619_write(chip, addr_l, 0x0011);
 		/************write_mtp_addr************/
@@ -1536,7 +1528,7 @@ static bool rx1619_push_rx_firmware(struct rx1619_chg *chip)
 		}
 	}
 
-CCC:
+      CCC:
 	/***********end************/
 	rx1619_write(chip, 0x00, 0x0017);
 	/***********end************/
@@ -1607,10 +1599,10 @@ bool rx1619_download_area_firmware(struct rx1619_chg *chip, u8 area)
 	}
 	msleep(20);
 
-RETRY:
+      RETRY:
 	count++;
 	dev_err(chip->dev, "count=%d \n", count);
-	status = rx1619_update_fw_confirm_data(chip, area, 0x00); //clear 0
+	status = rx1619_update_fw_confirm_data(chip, area, 0x00);	//clear 0
 	if (!status) {
 		return false;
 	}
@@ -1621,8 +1613,7 @@ RETRY:
 		"download_area:%d  success_cout=%d, g_fw_data_lenth=%d\n", area,
 		ret, g_fw_data_lenth);
 	if (g_fw_data_lenth == (ret * 4)) {
-		status = rx1619_update_fw_confirm_data(
-			chip, area, 0x66); //0x66(check success)
+		status = rx1619_update_fw_confirm_data(chip, area, 0x66);	//0x66(check success)
 		if (!status) {
 			dev_err(chip->dev,
 				"area:%d update firmware confirm data fail! \n",
@@ -1706,44 +1697,42 @@ void rx1619_dump_reg(void)
 
 	dev_info(g_chip->dev, "reave--[rx1619] [%s] REG:0x0000=0x%x\n",
 		 __func__, data[0]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0001=0x%x\n", __func__,
-		 data[1]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0002=0x%x\n", __func__,
-		 data[2]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0003=0x%x\n", __func__,
-		 data[3]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0004=0x%x\n", __func__,
-		 data[4]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0005=0x%x\n", __func__,
-		 data[5]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0008=0x%x\n", __func__,
-		 data[6]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0009=0x%x\n", __func__,
-		 data[7]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x000A=0x%x\n", __func__,
-		 data[8]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x000B=0x%x\n", __func__,
-		 data[9]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x000C=0x%x\n", __func__,
-		 data[10]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0020=0x%x\n", __func__,
-		 data[11]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0021=0x%x\n", __func__,
-		 data[12]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0022=0x%x\n", __func__,
-		 data[13]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0023=0x%x\n", __func__,
-		 data[14]);
-	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0024=0x%x\n", __func__,
-		 data[15]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0001=0x%x\n",
+		 __func__, data[1]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0002=0x%x\n",
+		 __func__, data[2]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0003=0x%x\n",
+		 __func__, data[3]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0004=0x%x\n",
+		 __func__, data[4]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0005=0x%x\n",
+		 __func__, data[5]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0008=0x%x\n",
+		 __func__, data[6]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0009=0x%x\n",
+		 __func__, data[7]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x000A=0x%x\n",
+		 __func__, data[8]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x000B=0x%x\n",
+		 __func__, data[9]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x000C=0x%x\n",
+		 __func__, data[10]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0020=0x%x\n",
+		 __func__, data[11]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0021=0x%x\n",
+		 __func__, data[12]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0022=0x%x\n",
+		 __func__, data[13]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0023=0x%x\n",
+		 __func__, data[14]);
+	dev_info(g_chip->dev, "[rx1619] [%s] REG:0x0024=0x%x\n",
+		 __func__, data[15]);
 	rx1619_write(g_chip, AP_REV_DATA_OK, REG_AP_RX_COMM);
 }
 
 void rx1619_set_pmi_icl(struct rx1619_chg *chip, int mA)
 {
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 
 	val.intval = mA;
 
@@ -1756,7 +1745,8 @@ void rx1619_set_pmi_icl(struct rx1619_chg *chip, int mA)
 			return;
 		}
 		power_supply_set_property(chip->usb_psy,
-					  POWER_SUPPLY_PROP_CURRENT_MAX, &val);
+						POWER_SUPPLY_PROP_CURRENT_MAX,
+					&val);
 	} else {
 		/* set bbc icl only */
 		if (!chip->dc_psy)
@@ -1768,11 +1758,12 @@ void rx1619_set_pmi_icl(struct rx1619_chg *chip, int mA)
 		}
 
 		power_supply_set_property(chip->dc_psy,
-					  POWER_SUPPLY_PROP_CURRENT_MAX, &val);
+						POWER_SUPPLY_PROP_CURRENT_MAX,
+						 &val);
 	}
 
-	dev_info(chip->dev, "[rx1619] [%s] [rx1619] set icl: %d\n", __func__,
-		 val.intval);
+	dev_info(chip->dev, "[rx1619] [%s] [rx1619] set icl: %d\n",
+		 __func__, val.intval);
 }
 
 void set_usb_type_current(struct rx1619_chg *chip, u8 data)
@@ -1780,20 +1771,18 @@ void set_usb_type_current(struct rx1619_chg *chip, u8 data)
 	int i = 0;
 	int uA = 0;
 	//int vol_now = 0;
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 
 	dev_info(chip->dev, "[%s] data=0x%x \n", __func__, data);
 
 	switch (data) {
-	case ADAPTER_NONE: //other charger
-		if ((chip->auth == 0) && (chip->epp == 0)) { //bpp and auth fail
+	case ADAPTER_NONE:		//other charger
+		if ((chip->auth == 0) && (chip->epp == 0)) {	//bpp and auth fail
 			rx1619_set_pmi_icl(chip, DC_OTHER_CURRENT);
 			dev_info(chip->dev,
 				 "[rx1619] [%s] bpp and no id---800mA \n",
 				 __func__);
-		} else { //auth ok
+		} else {	//auth ok
 			rx1619_set_pmi_icl(chip, DC_LOW_CURRENT);
 			dev_info(chip->dev,
 				 "[rx1619] [%s] bpp and id ok---200mA \n",
@@ -1814,7 +1803,7 @@ void set_usb_type_current(struct rx1619_chg *chip, u8 data)
 		chip->target_curr = DC_BPP_AUTH_FAIL_CURRENT;
 		break;
 
-	case ADAPTER_QC2: //QC2-other -- 6.5W
+	case ADAPTER_QC2:		//QC2-other -- 6.5W
 		for (i = 0; i <= 8; i++) {
 			uA = (DC_LOW_CURRENT + 100000 * i);
 			rx1619_set_pmi_icl(chip, uA);
@@ -1824,8 +1813,8 @@ void set_usb_type_current(struct rx1619_chg *chip, u8 data)
 		chip->target_curr = uA;
 		break;
 
-	case ADAPTER_QC3: //QC3-other -- 10W
-	case ADAPTER_PD: //PD-other -- 10W
+	case ADAPTER_QC3:		//QC3-other -- 10W
+	case ADAPTER_PD:		//PD-other -- 10W
 		if (chip->epp) {
 			for (i = 0; i <= 8; i++) {
 				uA = (DC_LOW_CURRENT + 200000 * i);
@@ -1846,13 +1835,13 @@ void set_usb_type_current(struct rx1619_chg *chip, u8 data)
 		chip->last_qc3_icl = chip->target_curr;
 		break;
 
-	case ADAPTER_AUTH_FAILED: //fail charger
+	case ADAPTER_AUTH_FAILED:		//fail charger
 		break;
 
-	case ADAPTER_XIAOMI_QC3: //QC3-27W(20W)
-	case ADAPTER_XIAOMI_PD: //PD-27W(20W)
-	case ADAPTER_ZIMI_CAR_POWER: //PD-27W(20W)
-		/*
+	case ADAPTER_XIAOMI_QC3:		//QC3-27W(20W)
+	case ADAPTER_XIAOMI_PD:		//PD-27W(20W)
+	case ADAPTER_ZIMI_CAR_POWER:		//PD-27W(20W)
+/*
 		chip->batt_psy = power_supply_get_by_name("battery");
 		if (!chip->batt_psy) {
 			dev_err(chip->dev, "Battery supply not found\n");
@@ -1869,9 +1858,9 @@ void set_usb_type_current(struct rx1619_chg *chip, u8 data)
 		msleep(100);
 		if (chip->epp && chip->auth && chip->wireless_psy) {
 			val.intval = 1;
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
+			power_supply_set_property(chip->wireless_psy,
+						  POWER_SUPPLY_PROP_WIRELESS_CP_EN,
+						  &val);
 			msleep(200);
 		}
 		/* for usb-in design, set max usb icl to 1.8A */
@@ -1885,12 +1874,12 @@ void set_usb_type_current(struct rx1619_chg *chip, u8 data)
 		dev_info(chip->dev, "[%s] 27W adapter \n", __func__);
 		break;
 
-	case ADAPTER_XIAOMI_PD_40W: //40w
+	case ADAPTER_XIAOMI_PD_40W:		//40w
 	case ADAPTER_VOICE_BOX:
 	case ADAPTER_XIAOMI_PD_45W:
 	case ADAPTER_XIAOMI_PD_60W:
 	case ADAPTER_XIAOMI_PD_100W:
-		/*
+/*
 		chip->batt_psy = power_supply_get_by_name("battery");
 		if (!chip->batt_psy) {
 			dev_err(chip->dev, "Battery supply not found\n");
@@ -1924,9 +1913,9 @@ void set_usb_type_current(struct rx1619_chg *chip, u8 data)
 		}
 		if (chip->epp && chip->auth && chip->wireless_psy) {
 			val.intval = 1;
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
+			power_supply_set_property(chip->wireless_psy,
+						  POWER_SUPPLY_PROP_WIRELESS_CP_EN,
+						  &val);
 			msleep(200);
 		}
 		chip->target_curr = uA;
@@ -1950,8 +1939,8 @@ static void rx_charging_info(struct rx1619_chg *chip)
 	iout = rx1619_get_rx_iout(chip);
 	vrect = rx1619_get_rx_vrect(chip);
 
-	dev_info(chip->dev, "%s:Vout:%dmV, Iout:%dmA, Vrect:%dmV\n", __func__,
-		 vout, iout, vrect);
+	dev_info(chip->dev, "%s:Vout:%dmV, Iout:%dmA, Vrect:%dmV\n",
+		 __func__, vout, iout, vrect);
 }
 
 void get_usb_type_current(struct rx1619_chg *chip, u8 data)
@@ -1959,13 +1948,13 @@ void get_usb_type_current(struct rx1619_chg *chip, u8 data)
 	dev_info(chip->dev, "[%s] data=0x%x \n", __func__, data);
 
 	switch (data) {
-	case ADAPTER_NONE: //other charger
-		if ((chip->auth == 0) && (chip->epp == 0)) { //bpp and auth fail
+	case ADAPTER_NONE:	//other charger
+		if ((chip->auth == 0) && (chip->epp == 0)) {	//bpp and auth fail
 			chip->target_curr = DC_OTHER_CURRENT;
 			dev_info(chip->dev,
 				 "[rx1619] [%s] bpp and no id---800mA \n",
 				 __func__);
-		} else { //auth ok
+		} else {	//auth ok
 			chip->target_curr = DC_LOW_CURRENT;
 			dev_info(chip->dev,
 				 "[rx1619] [%s] bpp and id ok---200mA \n",
@@ -1984,41 +1973,41 @@ void get_usb_type_current(struct rx1619_chg *chip, u8 data)
 		chip->target_curr = DC_BPP_AUTH_FAIL_CURRENT;
 		break;
 
-	case ADAPTER_QC2: //QC2-other -- 6.5W
+	case ADAPTER_QC2:	//QC2-other -- 6.5W
 		chip->target_vol = ADAPTER_BPP_QC2_VOL;
-		chip->target_curr = DC_QC2_CURRENT; //1A
+		chip->target_curr = DC_QC2_CURRENT;	//1A
 		break;
 
-	case ADAPTER_QC3: //QC3-other -- 10W
-	case ADAPTER_PD: //PD-other -- 10W
+	case ADAPTER_QC3:	//QC3-other -- 10W
+	case ADAPTER_PD:	//PD-other -- 10W
 		if (chip->epp) {
 			chip->target_vol = ADAPTER_EPP_QC3_VOL;
-			chip->target_curr = DC_QC3_CURRENT; //1.8A
+			chip->target_curr = DC_QC3_CURRENT;	//1.8A
 		} else {
 			chip->target_vol = ADAPTER_DEFAULT_VOL;
-			chip->target_curr = DC_QC3_BPP_CURRENT; //0.9A
+			chip->target_curr = DC_QC3_BPP_CURRENT;	//0.9A
 		}
 		break;
 
-	case ADAPTER_AUTH_FAILED: //fail charger
+	case ADAPTER_AUTH_FAILED:	//fail charger
 		break;
 
-	case ADAPTER_XIAOMI_QC3: //QC3-27W(20W)
-	case ADAPTER_XIAOMI_PD: //PD-27W(20W)
-	case ADAPTER_ZIMI_CAR_POWER: //PD-27W(20W)
+	case ADAPTER_XIAOMI_QC3:	//QC3-27W(20W)
+	case ADAPTER_XIAOMI_PD:	//PD-27W(20W)
+	case ADAPTER_ZIMI_CAR_POWER:	//PD-27W(20W)
 		chip->target_vol = ADAPTER_EPP_MI_VOL;
 		/* for usb-in design, set max usb icl to 1.8A */
-		chip->target_curr = USB_20W_PLUS_CURRENT_UA; //1.8A
+		chip->target_curr = USB_20W_PLUS_CURRENT_UA;	//1.8A
 		break;
 
-	case ADAPTER_XIAOMI_PD_40W: //40w
+	case ADAPTER_XIAOMI_PD_40W:	//40w
 	case ADAPTER_VOICE_BOX:
 	case ADAPTER_XIAOMI_PD_45W:
 	case ADAPTER_XIAOMI_PD_60W:
 	case ADAPTER_XIAOMI_PD_100W:
 		chip->target_vol = ADAPTER_EPP_MI_VOL;
 		/* for usb-in design, set max usb icl to 1.8A */
-		chip->target_curr = 1500000; //1.8A
+		chip->target_curr = 1500000;	//1.8A
 		break;
 
 	default:
@@ -2028,12 +2017,8 @@ void get_usb_type_current(struct rx1619_chg *chip, u8 data)
 
 static void rx_set_charging_param(struct rx1619_chg *chip)
 {
-	union power_supply_propval val = {
-		0,
-	};
-	union power_supply_propval wk_val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
+	union power_supply_propval wk_val = { 0, };
 	int soc = 0, health = 0, batt_sts = 0;
 	int vol_now = 0, cur_now = 0, dc_level = 0;
 	int iout = 0, ret = 0;
@@ -2049,34 +2034,33 @@ static void rx_set_charging_param(struct rx1619_chg *chip)
 			return;
 	}
 
-	power_supply_get_property(chip->batt_psy, POWER_SUPPLY_PROP_STATUS,
-				  &val);
+	power_supply_get_property(chip->batt_psy,
+				  POWER_SUPPLY_PROP_STATUS, &val);
 	batt_sts = val.intval;
 
-	power_supply_get_property(chip->batt_psy, POWER_SUPPLY_PROP_CAPACITY,
-				  &val);
+	power_supply_get_property(chip->batt_psy,
+				  POWER_SUPPLY_PROP_CAPACITY, &val);
 	soc = val.intval;
 
-	power_supply_get_property(chip->batt_psy, POWER_SUPPLY_PROP_VOLTAGE_NOW,
-				  &val);
+	power_supply_get_property(chip->batt_psy,
+				  POWER_SUPPLY_PROP_VOLTAGE_NOW, &val);
 	vol_now = val.intval;
 
-	power_supply_get_property(chip->batt_psy, POWER_SUPPLY_PROP_CURRENT_NOW,
-				  &val);
+	power_supply_get_property(chip->batt_psy,
+				  POWER_SUPPLY_PROP_CURRENT_NOW, &val);
 	cur_now = val.intval;
 
-	power_supply_get_property(chip->batt_psy, POWER_SUPPLY_PROP_HEALTH,
-				  &val);
+	power_supply_get_property(chip->batt_psy,
+				  POWER_SUPPLY_PROP_HEALTH, &val);
 	health = val.intval;
 
 	power_supply_get_property(chip->batt_psy,
 				  POWER_SUPPLY_PROP_DC_THERMAL_LEVELS, &val);
 	dc_level = val.intval;
 
-	dev_info(
-		chip->dev,
-		"soc:%d,vol_now:%d,cur_now:%d,health:%d, bat_status:%d, dc_level:%d\n",
-		soc, vol_now, cur_now, health, batt_sts, dc_level);
+	dev_info(chip->dev,
+		 "soc:%d,vol_now:%d,cur_now:%d,health:%d, bat_status:%d, dc_level:%d\n",
+		 soc, vol_now, cur_now, health, batt_sts, dc_level);
 	/*epp 10W */
 	if ((g_USB_TYPE >= 6 && g_USB_TYPE <= 7) && (chip->epp)) {
 		dev_info(chip->dev, "standard epp logic\n");
@@ -2106,20 +2090,17 @@ static void rx_set_charging_param(struct rx1619_chg *chip)
 
 		if (chip->is_voice_box_tx) {
 			dev_info(chip->dev, "enter voice work\n");
-			schedule_delayed_work(&chip->voice_tx_work,
-					      msecs_to_jiffies(0));
+			schedule_delayed_work(&chip->voice_tx_work, msecs_to_jiffies(0));
 			goto out;
 		}
 
 		if (chip->is_train_tx) {
 			dev_info(chip->dev, "enter train work\n");
-			schedule_delayed_work(&chip->train_tx_work,
-					      msecs_to_jiffies(0));
+			schedule_delayed_work(&chip->train_tx_work, msecs_to_jiffies(0));
 			goto out;
 		}
 
-		if ((dc_level >= HIGH_THERMAL_LEVEL_THR) ||
-		    (soc >= LIMIT_SOC)) {
+		if ((dc_level >= HIGH_THERMAL_LEVEL_THR) || (soc >= LIMIT_SOC)) {
 			dev_info(chip->dev,
 				 "set vin 12V for dc_level:%d, soc:%d\n",
 				 dc_level, soc);
@@ -2136,12 +2117,11 @@ static void rx_set_charging_param(struct rx1619_chg *chip)
 		 * 15V-->12V check 3 times
 		 * 12V-->15v check 3 times
 		 */
-		if (iout < LIMIT_EPP_IOUT &&
-		    chip->epp_exchange == EXCHANGE_15V) {
+		if (iout < LIMIT_EPP_IOUT && chip->epp_exchange == EXCHANGE_15V) {
 			chip->count_10v++;
 			chip->count_15v = 0;
-		} else if (iout > LIMIT_EPP_IOUT &&
-			   chip->epp_exchange == EXCHANGE_10V) {
+		} else if (iout > LIMIT_EPP_IOUT
+			   && chip->epp_exchange == EXCHANGE_10V) {
 			chip->count_15v++;
 			chip->count_10v = 0;
 		} else {
@@ -2149,8 +2129,8 @@ static void rx_set_charging_param(struct rx1619_chg *chip)
 			chip->count_15v = 0;
 		}
 		if (chip->count_10v > ICL_EXCHANGE_COUNT ||
-		    (chip->epp_exchange == EXCHANGE_10V &&
-		     chip->count_15v <= ICL_EXCHANGE_COUNT)) {
+		    (chip->epp_exchange == EXCHANGE_10V
+		     && chip->count_15v <= ICL_EXCHANGE_COUNT)) {
 			dev_info(chip->dev,
 				 "iout less than 500mA ,set vin to 12V\n");
 			//chip->target_vol = EPP_VOL_THRESHOLD;
@@ -2170,22 +2150,20 @@ static void rx_set_charging_param(struct rx1619_chg *chip)
 				chip->status = TAPER_MODE;
 				chip->target_vol = EPP_VOL_THRESHOLD;
 				//chip->target_curr = min(DC_SDP_CURRENT, chip->target_curr);
-				dev_info(
-					chip->dev,
-					"ready to taper_mode ,set vin to %d, curr to %d\n",
-					chip->target_vol, chip->target_curr);
+				dev_info(chip->dev,
+					 "ready to taper_mode ,set vin to %d, curr to %d\n",
+					 chip->target_vol, chip->target_curr);
 			}
 			break;
 		case TAPER_MODE:
 			chip->target_vol = EPP_VOL_THRESHOLD;
 			//chip->target_curr = min(DC_SDP_CURRENT, chip->target_curr);
 
-			dev_info(
-				chip->dev,
-				"ready to full_mode ,set vin to %d, curr to %d\n",
-				chip->target_vol, chip->target_curr);
-			if (soc == FULL_SOC &&
-			    batt_sts == POWER_SUPPLY_STATUS_FULL)
+			dev_info(chip->dev,
+				 "ready to full_mode ,set vin to %d, curr to %d\n",
+				 chip->target_vol, chip->target_curr);
+			if (soc == FULL_SOC
+			    && batt_sts == POWER_SUPPLY_STATUS_FULL)
 				chip->status = FULL_MODE;
 			else if (soc < FULL_SOC - 1)
 				chip->status = NORMAL_MODE;
@@ -2211,10 +2189,10 @@ static void rx_set_charging_param(struct rx1619_chg *chip)
 				chip->target_vol = ADAPTER_EPP_QC3_VOL;
 				if (chip->wireless_psy) {
 					wk_val.intval = 0;
-					power_supply_set_property(
-						chip->wireless_psy,
-						POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
-						&wk_val);
+					power_supply_set_property(chip->
+								  wireless_psy,
+								  POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
+								  &wk_val);
 				}
 				break;
 			}
@@ -2224,10 +2202,9 @@ static void rx_set_charging_param(struct rx1619_chg *chip)
 
 			if (chip->wireless_psy) {
 				wk_val.intval = 1;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
-					&wk_val);
+				power_supply_set_property(chip->wireless_psy,
+							  POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
+							  &wk_val);
 			}
 			break;
 		default:
@@ -2241,12 +2218,12 @@ static void rx_set_charging_param(struct rx1619_chg *chip)
 		case POWER_SUPPLY_HEALTH_WARM:
 			//chip->target_vol = min(EPP_VOL_THRESHOLD, chip->target_vol);
 			chip->target_curr =
-				min(DC_SDP_CURRENT, chip->target_curr);
+			    min(DC_SDP_CURRENT, chip->target_curr);
 			break;
 		case POWER_SUPPLY_HEALTH_OVERVOLTAGE:
 			//chip->target_vol = min(EPP_VOL_THRESHOLD, chip->target_vol);
 			chip->target_curr =
-				min(SCREEN_OFF_FUL_CURRENT, chip->target_curr);
+			    min(SCREEN_OFF_FUL_CURRENT, chip->target_curr);
 			break;
 		case POWER_SUPPLY_HEALTH_COLD:
 		case POWER_SUPPLY_HEALTH_HOT:
@@ -2258,8 +2235,7 @@ static void rx_set_charging_param(struct rx1619_chg *chip)
 		}
 		last_vin = chip->last_vin;
 		last_icl = chip->last_icl;
-		if (chip->target_vol > 0 &&
-		    chip->target_vol != chip->last_vin) {
+		if (chip->target_vol > 0 && chip->target_vol != chip->last_vin) {
 			ret = rx1619_set_vout(chip, chip->target_vol);
 			chip->last_vin = chip->target_vol;
 			vout_change = true;
@@ -2270,30 +2246,29 @@ static void rx_set_charging_param(struct rx1619_chg *chip)
 				val.intval = 1;
 			}
 			if (chip->wireless_psy) {
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
+				power_supply_set_property(chip->wireless_psy,
+							  POWER_SUPPLY_PROP_WIRELESS_CP_EN,
+							  &val);
 			}
 		}
-		if ((chip->target_curr > 0 &&
-		     chip->target_curr != chip->last_icl) ||
-		    vout_change) {
+		if ((chip->target_curr > 0
+		     && chip->target_curr != chip->last_icl)
+		    || vout_change) {
 			chip->last_icl = chip->target_curr;
 			rx1619_set_pmi_icl(chip, chip->target_curr);
 		}
 	}
-out:
-	dev_info(
-		chip->dev,
-		"status:0x%x,adapter_vol=%d,icl_curr=%d,last_vin=%d,last_icl=%d\n",
-		chip->status, chip->target_vol, chip->target_curr, last_vin,
-		last_icl);
+      out:
+	dev_info(chip->dev,
+		 "status:0x%x,adapter_vol=%d,icl_curr=%d,last_vin=%d,last_icl=%d\n",
+		 chip->status, chip->target_vol, chip->target_curr, last_vin,
+		 last_icl);
 }
 
 static void rx1619_dc_check_work(struct work_struct *work)
 {
-	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, dc_check_work.work);
+	struct rx1619_chg *chip = container_of(work, struct rx1619_chg,
+					       dc_check_work.work);
 
 	dev_info(chip->dev, "[rx1619] dc present: %d\n", chip->dcin_present);
 	if (chip->dcin_present) {
@@ -2313,28 +2288,30 @@ static void rx1619_dc_check_work(struct work_struct *work)
 
 static void rx1619_cmd_timeout_work(struct work_struct *work)
 {
-	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, cmd_timeout_work.work);
+	struct rx1619_chg *chip = container_of(work, struct rx1619_chg,
+					       cmd_timeout_work.work);
 
 	dev_info(chip->dev, "[%s] Cmd timeout set 700mA \n", __func__);
 	rx1619_set_pmi_icl(chip, DC_BPP_AUTH_FAIL_CURRENT);
 	chip->target_curr = DC_BPP_AUTH_FAIL_CURRENT;
+
 }
 
 static void rx1619_rx_first_boot(struct work_struct *work)
 {
 	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, rx_first_boot.work);
+		container_of(work, struct rx1619_chg,
+					rx_first_boot.work);
 	g_rx1619_first_flag = true;
 	if (chip->wip_psy)
 		power_supply_changed(chip->wip_psy);
 }
 
-#define CHARGING_PERIOD_S 10
+#define CHARGING_PERIOD_S	10
 static void rx_monitor_work(struct work_struct *work)
 {
-	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, chg_monitor_work.work);
+	struct rx1619_chg *chip = container_of(work, struct rx1619_chg,
+					       chg_monitor_work.work);
 	rx_charging_info(chip);
 
 	rx_set_charging_param(chip);
@@ -2344,12 +2321,10 @@ static void rx_monitor_work(struct work_struct *work)
 
 static void rx1619_fw_download_work(struct work_struct *work)
 {
-	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, fw_download_work.work);
+	struct rx1619_chg *chip = container_of(work, struct rx1619_chg,
+					       fw_download_work.work);
 
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 	bool is_valid_fw = true;
 
 	if (chip->fw_update) {
@@ -2367,22 +2342,20 @@ static void rx1619_fw_download_work(struct work_struct *work)
 		rx1619_check_firmware_version(chip, BOOT_AREA);
 		rx1619_check_firmware_version(chip, RX_AREA);
 		rx1619_check_firmware_version(chip, TX_AREA);
-		if (g_fw_rx_id == FW_EMPTY_CODE ||
-		    g_fw_rx_id == FW_ERROR_CODE ||
-		    g_fw_tx_id == FW_ERROR_CODE ||
-		    g_fw_boot_id == FW_ERROR_CODE)
+		if (g_fw_rx_id == FW_EMPTY_CODE
+		    || g_fw_rx_id == FW_ERROR_CODE
+		    || g_fw_tx_id == FW_ERROR_CODE
+		    || g_fw_boot_id == FW_ERROR_CODE)
 			is_valid_fw = false;
 		chip->chip_ok = rx1619_check_i2c_is_ok(chip);
 		chip->fw_version = g_fw_rx_id;
-		dev_info(chip->dev,
-			 "[rx1619] %s: FW Version is 0x%x chip_ok:%d\n",
+		dev_info(chip->dev, "[rx1619] %s: FW Version is 0x%x chip_ok:%d\n",
 			 __func__, g_fw_rx_id, chip->chip_ok);
 
 		if (is_valid_fw && (g_fw_rx_id >= FW_VERSION)) {
-			dev_info(
-				chip->dev,
-				"[rx1619] %s: FW Version correct so skip upgrade\n",
-				__func__);
+			dev_info(chip->dev,
+				 "[rx1619] %s: FW Version correct so skip upgrade\n",
+				 __func__);
 		} else {
 #ifndef CONFIG_FACTORY_BUILD
 			dev_info(chip->dev, "[rx1619] %s: FW download start\n",
@@ -2396,20 +2369,18 @@ static void rx1619_fw_download_work(struct work_struct *work)
 					 "[rx1619] [%s] FW Update Success!\n",
 					 __func__);
 				boot_fw_version =
-					(~fw_data_boot[sizeof(fw_data_boot) -
-						       1]) &
-					0xff;
+				    (~fw_data_boot[sizeof(fw_data_boot) - 1]) &
+				    0xff;
 				tx_fw_version =
-					(~fw_data_tx[sizeof(fw_data_tx) - 1]) &
-					0xff;
+				    (~fw_data_tx[sizeof(fw_data_tx) - 1]) &
+				    0xff;
 				rx_fw_version =
-					(~fw_data_rx[sizeof(fw_data_rx) - 1]) &
-					0xff;
-				dev_info(
-					chip->dev,
-					"boot_fw_version=0x%x, tx_fw_version=0x%x, rx_fw_version=0x%x\n",
-					boot_fw_version, tx_fw_version,
-					rx_fw_version);
+				    (~fw_data_rx[sizeof(fw_data_rx) - 1]) &
+				    0xff;
+				dev_info(chip->dev,
+					 "boot_fw_version=0x%x, tx_fw_version=0x%x, rx_fw_version=0x%x\n",
+					 boot_fw_version, tx_fw_version,
+					 rx_fw_version);
 				chip->fw_version = g_fw_rx_id;
 			}
 #else
@@ -2429,8 +2400,8 @@ static void rx1619_fw_download_work(struct work_struct *work)
 
 static void rx1619_pan_tx_work(struct work_struct *work)
 {
-	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, pan_tx_work.work);
+	struct rx1619_chg *chip = container_of(work, struct rx1619_chg,
+					       pan_tx_work.work);
 
 	int soc = 0, batt_sts = 0, dc_level = 0;
 	int last_icl = 0;
@@ -2438,12 +2409,8 @@ static void rx1619_pan_tx_work(struct work_struct *work)
 	int ret = 0;
 	unsigned int vout = 0;
 	bool vout_change = false;
-	union power_supply_propval val = {
-		0,
-	};
-	union power_supply_propval wk_val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
+	union power_supply_propval wk_val = { 0, };
 
 	chip->target_vol = ADAPTER_EPP_MI_VOL;
 	chip->target_curr = 2000000;
@@ -2463,8 +2430,8 @@ static void rx1619_pan_tx_work(struct work_struct *work)
 		dc_level = val.intval;
 	}
 
-	dev_info(chip->dev, "soc:%d, dc_level:%d, bat_status:%d\n", soc,
-		 dc_level, batt_sts);
+	dev_info(chip->dev, "soc:%d, dc_level:%d, bat_status:%d\n",
+		 soc, dc_level, batt_sts);
 
 	if (dc_level) {
 		dev_info(chip->dev, "Disable bq, dc_level:%d\n", dc_level);
@@ -2502,10 +2469,9 @@ static void rx1619_pan_tx_work(struct work_struct *work)
 			chip->target_curr = SCREEN_OFF_FUL_CURRENT;
 			if (chip->wireless_psy) {
 				wk_val.intval = 0;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
-					&wk_val);
+				power_supply_set_property(chip->wireless_psy,
+							  POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
+							  &wk_val);
 			}
 			break;
 		}
@@ -2516,9 +2482,9 @@ static void rx1619_pan_tx_work(struct work_struct *work)
 
 		if (chip->wireless_psy) {
 			wk_val.intval = 1;
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_WIRELESS_WAKELOCK, &wk_val);
+			power_supply_set_property(chip->wireless_psy,
+						  POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
+						  &wk_val);
 		}
 		break;
 	default:
@@ -2534,25 +2500,24 @@ static void rx1619_pan_tx_work(struct work_struct *work)
 			ret = rx1619_set_vout(chip, chip->target_vol);
 			if (chip->wireless_psy) {
 				val.intval = 1;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
+				power_supply_set_property(chip->wireless_psy,
+							  POWER_SUPPLY_PROP_WIRELESS_CP_EN,
+							  &val);
 			}
 		} else if (chip->target_vol == ADAPTER_EPP_QC3_VOL) {
 			chip->disable_bq = true;
 			/* enable 8150b charge */
 			if (chip->batt_psy) {
 				val.intval = 1;
-				power_supply_set_property(
-					chip->batt_psy,
-					POWER_SUPPLY_PROP_BATTERY_CHARGING_ENABLED,
-					&val);
+				power_supply_set_property(chip->batt_psy,
+							  POWER_SUPPLY_PROP_BATTERY_CHARGING_ENABLED,
+							  &val);
 			}
 			if (chip->wireless_psy) {
 				val.intval = 0;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
+				power_supply_set_property(chip->wireless_psy,
+							  POWER_SUPPLY_PROP_WIRELESS_CP_EN,
+							  &val);
 			}
 
 			vout = rx1619_get_rx_vout(chip);
@@ -2567,17 +2532,16 @@ static void rx1619_pan_tx_work(struct work_struct *work)
 		vout_change = true;
 	}
 
-	if ((chip->target_curr > 0 && chip->target_curr != chip->last_icl) ||
-	    vout_change) {
+	if ((chip->target_curr > 0 && chip->target_curr != chip->last_icl)
+	    || vout_change) {
 		chip->last_icl = chip->target_curr;
 		rx1619_set_pmi_icl(chip, chip->target_curr);
 	}
 
-	dev_info(
-		chip->dev,
-		"chip->status:0x%x,adapter_vol=%d,icl_curr=%d,last_vin=%d,last_icl=%d, bq_dis:%d\n",
-		chip->status, chip->target_vol, chip->target_curr,
-		chip->last_vin, chip->last_icl, chip->disable_bq);
+	dev_info(chip->dev,
+		 "chip->status:0x%x,adapter_vol=%d,icl_curr=%d,last_vin=%d,last_icl=%d, bq_dis:%d\n",
+		 chip->status, chip->target_vol, chip->target_curr,
+		 chip->last_vin, chip->last_icl, chip->disable_bq);
 }
 static int rx1619_get_effective_fcc(struct rx1619_chg *chip)
 {
@@ -2608,60 +2572,55 @@ static int rx1619_get_effective_fcc(struct rx1619_chg *chip)
 static void rx1619_voice_tx_work(struct work_struct *work)
 {
 	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, voice_tx_work.work);
+		 container_of(work, struct rx1619_chg,
+					voice_tx_work.work);
 
 	int soc = 0, batt_sts = 0, dc_level = 0, batt_temp = 0;
 	int last_icl = 0;
 	int last_vin = 0;
 	int ret = 0;
 	int effective_fcc = 0;
-	unsigned int vout = 0;
+	unsigned int  vout = 0;
 	bool vout_change = false;
-	union power_supply_propval val = {
-		0,
-	};
-	union power_supply_propval wk_val = {
-		0,
-	};
+	union power_supply_propval val = {0, };
+	union power_supply_propval wk_val = {0, };
 
 	chip->target_vol = ADAPTER_EPP_MI_VOL;
 	chip->target_curr = VOICE_MAX_ICL_UA;
 
 	if (chip->batt_psy) {
 		power_supply_get_property(chip->batt_psy,
-					  POWER_SUPPLY_PROP_STATUS, &val);
+				POWER_SUPPLY_PROP_STATUS, &val);
 		batt_sts = val.intval;
 
 		power_supply_get_property(chip->batt_psy,
-					  POWER_SUPPLY_PROP_CAPACITY, &val);
+				POWER_SUPPLY_PROP_CAPACITY, &val);
 		soc = val.intval;
 
 		power_supply_get_property(chip->batt_psy,
-					  POWER_SUPPLY_PROP_DC_THERMAL_LEVELS,
-					  &val);
+				POWER_SUPPLY_PROP_DC_THERMAL_LEVELS, &val);
 		dc_level = val.intval;
 
 		power_supply_get_property(chip->batt_psy,
-					  POWER_SUPPLY_PROP_TEMP, &val);
+				POWER_SUPPLY_PROP_TEMP, &val);
 		batt_temp = val.intval;
 	}
 
-	dev_info(chip->dev,
-		 "soc:%d, dc_level:%d, bat_status:%d, batt_temp:%d\n", soc,
-		 dc_level, batt_sts, batt_temp);
+	dev_info(chip->dev, "soc:%d, dc_level:%d, bat_status:%d, batt_temp:%d\n",
+			soc, dc_level, batt_sts, batt_temp);
 
 	if (batt_temp >= VOICE_CURRENT_LIMIT_HOT_UPPER_TEMP) {
 		dev_info(chip->dev, "[voice]Tbat limit fcc 1A\n");
 		effective_fcc = rx1619_get_effective_fcc(chip);
 		if (chip->fcc_votable) {
 			effective_fcc = VOICE_FCC_HOT_LIMIT_MA;
-			vote(chip->fcc_votable, VOICE_LIMIT_FCC_1A_VOTER, true,
-			     effective_fcc * 1000);
+			vote(chip->fcc_votable, VOICE_LIMIT_FCC_1A_VOTER,
+				true, effective_fcc * 1000);
 		}
 	} else if (batt_temp < VOICE_CURRENT_LIMIT_HOT_LOWER_TEMP) {
 		if (chip->fcc_votable)
-			vote(chip->fcc_votable, VOICE_LIMIT_FCC_1A_VOTER, false,
-			     0);
+			vote(chip->fcc_votable, VOICE_LIMIT_FCC_1A_VOTER,
+				false, 0);
 	}
 
 	if (batt_temp >= VOICE_CURRENT_LIMIT_WARM_UPPER_TEMP) {
@@ -2669,18 +2628,17 @@ static void rx1619_voice_tx_work(struct work_struct *work)
 		effective_fcc = rx1619_get_effective_fcc(chip);
 		if (chip->fcc_votable) {
 			effective_fcc = VOICE_FCC_WARM_LIMIT_MA;
-			vote(chip->fcc_votable, VOICE_LIMIT_FCC_VOTER, true,
-			     effective_fcc * 1000);
+			vote(chip->fcc_votable, VOICE_LIMIT_FCC_VOTER,
+				true, effective_fcc * 1000);
 		}
 	} else if (batt_temp < VOICE_CURRENT_LIMIT_WARM_LOWER_TEMP) {
 		if (chip->fcc_votable)
-			vote(chip->fcc_votable, VOICE_LIMIT_FCC_VOTER, false,
-			     0);
+			vote(chip->fcc_votable, VOICE_LIMIT_FCC_VOTER,
+				false, 0);
 	}
 
 	if (dc_level > 2) {
-		dev_info(chip->dev, "[voice]Disable bq, dc_level:%d\n",
-			 dc_level);
+		dev_info(chip->dev, "[voice]Disable bq, dc_level:%d\n", dc_level);
 		chip->target_vol = ADAPTER_EPP_QC3_VOL;
 	}
 
@@ -2690,7 +2648,7 @@ static void rx1619_voice_tx_work(struct work_struct *work)
 			chip->status = TAPER_MODE;
 		break;
 	case TAPER_MODE:
-		dev_info(chip->dev, "[voice]taper mode set Vin 11V\n");
+		dev_info (chip->dev, "[voice]taper mode set Vin 11V\n");
 		chip->target_vol = ADAPTER_EPP_QC3_VOL;
 		if (soc == FULL_SOC && batt_sts == POWER_SUPPLY_STATUS_FULL)
 			chip->status = FULL_MODE;
@@ -2698,42 +2656,37 @@ static void rx1619_voice_tx_work(struct work_struct *work)
 			chip->status = NORMAL_MODE;
 		break;
 	case FULL_MODE:
-		dev_info(chip->dev, "[voice]charge full set Vin 11V\n");
+		dev_info (chip->dev, "[voice]charge full set Vin 11V\n");
 		chip->target_vol = ADAPTER_EPP_QC3_VOL;
 		chip->target_curr = SCREEN_OFF_FUL_CURRENT;
 
 		if (batt_sts == POWER_SUPPLY_STATUS_CHARGING) {
-			dev_info(chip->dev,
-				 "[voice]full mode -> recharge mode\n");
+			dev_info (chip->dev, "[voice]full mode -> recharge mode\n");
 			chip->status = RECHG_MODE;
 			chip->target_curr = DC_LOW_CURRENT;
 		}
 		break;
 	case RECHG_MODE:
 		if (batt_sts == POWER_SUPPLY_STATUS_FULL) {
-			dev_info(chip->dev,
-				 "[voice]recharge mode -> full mode\n");
+			dev_info (chip->dev, "[voice]recharge mode -> full mode\n");
 			chip->status = FULL_MODE;
 			chip->target_curr = SCREEN_OFF_FUL_CURRENT;
 			if (chip->wireless_psy) {
 				wk_val.intval = 0;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
-					&wk_val);
+				power_supply_set_property(chip->wireless_psy,
+						POWER_SUPPLY_PROP_WIRELESS_WAKELOCK, &wk_val);
 			}
 			break;
 		}
 
-		dev_info(chip->dev, "[voice]recharge mode set icl to 350mA\n");
+		dev_info (chip->dev, "[voice]recharge mode set icl to 350mA\n");
 		chip->target_vol = ADAPTER_EPP_QC3_VOL;
 		chip->target_curr = DC_LOW_CURRENT;
 
 		if (chip->wireless_psy) {
 			wk_val.intval = 1;
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_WIRELESS_WAKELOCK, &wk_val);
+			power_supply_set_property(chip->wireless_psy,
+					POWER_SUPPLY_PROP_WIRELESS_WAKELOCK, &wk_val);
 		}
 		break;
 	default:
@@ -2749,25 +2702,21 @@ static void rx1619_voice_tx_work(struct work_struct *work)
 			ret = rx1619_set_vout(chip, chip->target_vol);
 			if (chip->wireless_psy) {
 				val.intval = 1;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
+				power_supply_set_property(chip->wireless_psy,
+						POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
 			}
 		} else if (chip->target_vol == ADAPTER_EPP_QC3_VOL) {
 			chip->disable_bq = true;
 			/* enable 8150b charge */
 			if (chip->batt_psy) {
 				val.intval = 1;
-				power_supply_set_property(
-					chip->batt_psy,
-					POWER_SUPPLY_PROP_BATTERY_CHARGING_ENABLED,
-					&val);
+				power_supply_set_property(chip->batt_psy,
+					POWER_SUPPLY_PROP_BATTERY_CHARGING_ENABLED, &val);
 			}
 			if (chip->wireless_psy) {
 				val.intval = 0;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
+				power_supply_set_property(chip->wireless_psy,
+						POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
 			}
 
 			vout = rx1619_get_rx_vout(chip);
@@ -2782,67 +2731,58 @@ static void rx1619_voice_tx_work(struct work_struct *work)
 		vout_change = true;
 	}
 
-	if ((chip->target_curr > 0 && chip->target_curr != chip->last_icl) ||
-	    vout_change) {
+	if ((chip->target_curr > 0 && chip->target_curr != chip->last_icl)
+		|| vout_change) {
 		chip->last_icl = chip->target_curr;
 		rx1619_set_pmi_icl(chip, chip->target_curr);
 	}
 
-	dev_info(
-		chip->dev,
-		"di->status:0x%x,adapter_vol=%d,icl_curr=%d,last_vin=%d,last_icl=%d, bq_dis:%d\n",
-		chip->status, chip->target_vol, chip->target_curr,
-		chip->last_vin, chip->last_icl, chip->disable_bq);
+	dev_info(chip->dev, "di->status:0x%x,adapter_vol=%d,icl_curr=%d,last_vin=%d,last_icl=%d, bq_dis:%d\n",
+			chip->status, chip->target_vol, chip->target_curr, chip->last_vin, chip->last_icl, chip->disable_bq);
 }
 
 static void rx1619_train_tx_work(struct work_struct *work)
 {
-	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, train_tx_work.work);
+	struct rx1619_chg *chip = container_of(work, struct rx1619_chg,
+					train_tx_work.work);
 
 	int soc = 0, batt_sts = 0, dc_level = 0;
 	int last_icl = 0;
 	int last_vin = 0;
 	int ret = 0;
-	unsigned int vout = 0;
+	unsigned int  vout = 0;
 	bool vout_change = false;
-	union power_supply_propval val = {
-		0,
-	};
-	union power_supply_propval wk_val = {
-		0,
-	};
+	union power_supply_propval val = {0, };
+	union power_supply_propval wk_val = {0, };
 
 	chip->target_vol = ADAPTER_EPP_MI_VOL;
 	chip->target_curr = 2000000;
 
 	if (chip->batt_psy) {
 		power_supply_get_property(chip->batt_psy,
-					  POWER_SUPPLY_PROP_STATUS, &val);
+				POWER_SUPPLY_PROP_STATUS, &val);
 		batt_sts = val.intval;
 
 		power_supply_get_property(chip->batt_psy,
-					  POWER_SUPPLY_PROP_CAPACITY, &val);
+				POWER_SUPPLY_PROP_CAPACITY, &val);
 		soc = val.intval;
 
 		power_supply_get_property(chip->batt_psy,
-					  POWER_SUPPLY_PROP_DC_THERMAL_LEVELS,
-					  &val);
+				POWER_SUPPLY_PROP_DC_THERMAL_LEVELS, &val);
 		dc_level = val.intval;
 	}
 
-	dev_info(chip->dev, "soc:%d, dc_level:%d, bat_status:%d\n", soc,
-		 dc_level, batt_sts);
+	dev_info(chip->dev, "soc:%d, dc_level:%d, bat_status:%d\n",
+			soc, dc_level, batt_sts);
 
 	if (dc_level) {
 		chip->target_vol = ADAPTER_EPP_QC3_VOL;
 		if (dc_level < 3)
-			chip->target_curr = 600000; //11V * 600mA
+			chip->target_curr = 600000;	//11V * 600mA
 		else
-			chip->target_curr = 450000; //11V * 450mA
+			chip->target_curr = 450000;	//11V * 450mA
 		rx1619_set_pmi_icl(chip, chip->target_curr);
-		dev_info(chip->dev, "dc_level:%d, chip->target_curr:%d.\n",
-			 dc_level, chip->target_curr);
+		dev_info(chip->dev, "dc_level:%d, chip->target_curr:%d.\n", dc_level, chip->target_curr);
 	}
 
 	switch (chip->status) {
@@ -2857,42 +2797,37 @@ static void rx1619_train_tx_work(struct work_struct *work)
 			chip->status = NORMAL_MODE;
 		break;
 	case FULL_MODE:
-		dev_info(chip->dev, "[train]charge full set Vin 11V\n");
+		dev_info (chip->dev, "[train]charge full set Vin 11V\n");
 		chip->target_vol = ADAPTER_EPP_QC3_VOL;
 		chip->target_curr = SCREEN_OFF_FUL_CURRENT;
 
 		if (batt_sts == POWER_SUPPLY_STATUS_CHARGING) {
-			dev_info(chip->dev,
-				 "[train]full mode -> recharge mode\n");
+			dev_info (chip->dev, "[train]full mode -> recharge mode\n");
 			chip->status = RECHG_MODE;
 			chip->target_curr = DC_LOW_CURRENT;
 		}
 		break;
 	case RECHG_MODE:
 		if (batt_sts == POWER_SUPPLY_STATUS_FULL) {
-			dev_info(chip->dev,
-				 "[train]recharge mode -> full mode\n");
+			dev_info (chip->dev, "[train]recharge mode -> full mode\n");
 			chip->status = FULL_MODE;
 			chip->target_curr = SCREEN_OFF_FUL_CURRENT;
 			if (chip->wireless_psy) {
 				wk_val.intval = 0;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
-					&wk_val);
+				power_supply_set_property(chip->wireless_psy,
+						POWER_SUPPLY_PROP_WIRELESS_WAKELOCK, &wk_val);
 			}
 			break;
 		}
 
-		dev_info(chip->dev, "[train]recharge mode set icl to 350mA\n");
+		dev_info (chip->dev, "[train]recharge mode set icl to 350mA\n");
 		chip->target_vol = ADAPTER_EPP_QC3_VOL;
 		chip->target_curr = DC_LOW_CURRENT;
 
 		if (chip->wireless_psy) {
 			wk_val.intval = 1;
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_WIRELESS_WAKELOCK, &wk_val);
+			power_supply_set_property(chip->wireless_psy,
+					POWER_SUPPLY_PROP_WIRELESS_WAKELOCK, &wk_val);
 		}
 		break;
 	default:
@@ -2908,25 +2843,21 @@ static void rx1619_train_tx_work(struct work_struct *work)
 			ret = rx1619_set_vout(chip, chip->target_vol);
 			if (chip->wireless_psy) {
 				val.intval = 1;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
+				power_supply_set_property(chip->wireless_psy,
+						POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
 			}
 		} else if (chip->target_vol == ADAPTER_EPP_QC3_VOL) {
 			chip->disable_bq = true;
 			/* enable 8150b charge */
 			if (chip->batt_psy) {
 				val.intval = 1;
-				power_supply_set_property(
-					chip->batt_psy,
-					POWER_SUPPLY_PROP_BATTERY_CHARGING_ENABLED,
-					&val);
+				power_supply_set_property(chip->batt_psy,
+					POWER_SUPPLY_PROP_BATTERY_CHARGING_ENABLED, &val);
 			}
 			if (chip->wireless_psy) {
 				val.intval = 0;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
+				power_supply_set_property(chip->wireless_psy,
+						POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
 			}
 
 			vout = rx1619_get_rx_vout(chip);
@@ -2941,32 +2872,23 @@ static void rx1619_train_tx_work(struct work_struct *work)
 		vout_change = true;
 	}
 
-	if ((chip->target_curr > 0 && chip->target_curr != chip->last_icl) ||
-	    vout_change) {
+	if ((chip->target_curr > 0 && chip->target_curr != chip->last_icl)
+		|| vout_change) {
 		chip->last_icl = chip->target_curr;
 		rx1619_set_pmi_icl(chip, chip->target_curr);
 	}
 
-	dev_info(
-		chip->dev,
-		"di->status:0x%x,adapter_vol=%d,icl_curr=%d,last_vin=%d,last_icl=%d, bq_dis:%d\n",
-		chip->status, chip->target_vol, chip->target_curr,
-		chip->last_vin, chip->last_icl, chip->disable_bq);
+	dev_info(chip->dev, "di->status:0x%x,adapter_vol=%d,icl_curr=%d,last_vin=%d,last_icl=%d, bq_dis:%d\n",
+			chip->status, chip->target_vol, chip->target_curr, chip->last_vin, chip->last_icl, chip->disable_bq);
 }
 
 static void rx_chg_detect_work(struct work_struct *work)
 {
-	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, chg_detect_work.work);
-	union power_supply_propval val = {
-		0,
-	};
-	union power_supply_propval pc_val = {
-		0,
-	};
-	union power_supply_propval wk_val = {
-		0,
-	};
+	struct rx1619_chg *chip = container_of(work, struct rx1619_chg,
+					       chg_detect_work.work);
+	union power_supply_propval val = { 0, };
+	union power_supply_propval pc_val = { 0, };
+	union power_supply_propval wk_val = { 0, };
 	int rc;
 
 	dev_info(chip->dev, "[idt] enter %s\n", __func__);
@@ -2976,10 +2898,10 @@ static void rx_chg_detect_work(struct work_struct *work)
 		return;
 
 	g_chip = chip;
-	power_supply_get_property(chip->usb_psy, POWER_SUPPLY_PROP_ONLINE,
-				  &val);
-	power_supply_get_property(chip->pc_port_psy, POWER_SUPPLY_PROP_ONLINE,
-				  &pc_val);
+	power_supply_get_property(chip->usb_psy,
+				  POWER_SUPPLY_PROP_ONLINE, &val);
+	power_supply_get_property(chip->pc_port_psy,
+				  POWER_SUPPLY_PROP_ONLINE, &pc_val);
 	if (val.intval || pc_val.intval) {
 		dev_info(chip->dev,
 			 "usb_online:%d, pc online:%d set chip disable\n",
@@ -2995,9 +2917,9 @@ static void rx_chg_detect_work(struct work_struct *work)
 		dev_info(chip->dev, "dc_online %d\n", val.intval);
 		if (val.intval && chip->wireless_psy) {
 			wk_val.intval = 1;
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_WIRELESS_WAKELOCK, &wk_val);
+			power_supply_set_property(chip->wireless_psy,
+						  POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
+						  &wk_val);
 
 			if (!chip->power_off_mode) {
 				rx_set_enable_mode(chip, false);
@@ -3016,9 +2938,7 @@ static void reverse_chg_sent_state_work(struct work_struct *work)
 	struct rx1619_chg *chip = container_of(work, struct rx1619_chg,
 					       reverse_sent_state_work.work);
 
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 
 	if (chip->wireless_psy) {
 		val.intval = chip->is_reverse_chg;
@@ -3063,10 +2983,8 @@ static void reverse_dping_state_set_work(struct work_struct *work)
 static void rx1619_wpc_det_work(struct work_struct *work)
 {
 	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, wpc_det_work.work);
-	union power_supply_propval val = {
-		0,
-	};
+	    container_of(work, struct rx1619_chg, wpc_det_work.work);
+	union power_supply_propval val = { 0, };
 	int ret = 0;
 
 	chip->wireless_psy = power_supply_get_by_name("wireless");
@@ -3090,31 +3008,29 @@ static void rx1619_wpc_det_work(struct work_struct *work)
 			cancel_delayed_work(&chip->dc_check_work);
 			chip->power_good_flag = 0;
 			chip->ss = 2;
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_WIRELESS_CP_EN, &val);
+			power_supply_set_property(chip->wireless_psy,
+						  POWER_SUPPLY_PROP_WIRELESS_CP_EN,
+						  &val);
 		}
-		power_supply_set_property(
-			chip->wireless_psy,
-			POWER_SUPPLY_PROP_WIRELESS_POWER_GOOD_EN, &val);
+		power_supply_set_property(chip->wireless_psy,
+					  POWER_SUPPLY_PROP_WIRELESS_POWER_GOOD_EN,
+					  &val);
 
 		if (chip->wait_for_reverse_test && !chip->power_good_flag) {
 			msleep(2000);
 			rx_set_reverse_chg_mode(chip, true);
-			dev_err(chip->dev,
-				"[ factory reverse test ] wait for factory reverse charging test, power good low\n");
-			alarm_start_relative(
-				&chip->reverse_test_ready_alarm,
-				ms_to_ktime(REVERSE_TEST_READY_CHECK_DELAY_MS));
+			dev_err(chip->dev, "[ factory reverse test ] wait for factory reverse charging test, power good low\n");
+			alarm_start_relative(&chip->reverse_test_ready_alarm,
+					     ms_to_ktime
+					     (REVERSE_TEST_READY_CHECK_DELAY_MS));
 		}
+
 	}
 }
 
 static void rx1619_enable_aicl(struct rx1619_chg *chip, bool enable)
 {
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 	if (chip->wireless_psy) {
 		if (chip->enabled_aicl != enable) {
 			val.intval = enable ? 1 : 0;
@@ -3182,12 +3098,10 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 	int cnt;
 	int fc_flag = 0;
 	int vol = 0;
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 
 	struct rx1619_chg *chip =
-		container_of(work, struct rx1619_chg, wireless_int_work.work);
+	    container_of(work, struct rx1619_chg, wireless_int_work.work);
 
 	chip->wireless_psy = power_supply_get_by_name("wireless");
 	if (!chip->wireless_psy) {
@@ -3198,15 +3112,15 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 	tx_gpio = rx_get_reverse_chg_mode(chip);
 	if (tx_gpio) {
 		if (rx1619_is_tx_mode(chip)) {
-			rx1619_write(chip, AP_REV_DATA_OK,
-				     REG_AP_RX_COMM); //receive ok
+			rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 			tx_status = rx1619_get_tx_status(chip);
-			if (tx_status &&
-			    tx_status != REVERSE_CHG_TX_SWITCH_DONE) {
+			if (tx_status
+			    && tx_status != REVERSE_CHG_TX_SWITCH_DONE) {
 				ret = rx_set_reverse_chg_mode(chip, false);
 				chip->is_reverse_chg = 2;
-				schedule_delayed_work(
-					&chip->reverse_sent_state_work, 0);
+				schedule_delayed_work(&chip->
+						      reverse_sent_state_work,
+						      0);
 			} else if (tx_status == REVERSE_CHG_TX_SWITCH_DONE) {
 				dev_err(chip->dev,
 					"[rx1619] restart because of OTG \n");
@@ -3215,10 +3129,9 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 			switch (tx_phase) {
 			case PING:
 				//schedule_delayed_work(&chip->reverse_chg_state_work, 80 * HZ);
-				alarm_start_relative(
-					&chip->reverse_chg_alarm,
-					ms_to_ktime(
-						REVERSE_CHG_CHECK_DELAY_MS));
+				alarm_start_relative(&chip->reverse_chg_alarm,
+						     ms_to_ktime
+						     (REVERSE_CHG_CHECK_DELAY_MS));
 				//cancel_delayed_work(&chip->reverse_dping_state_work);
 				rc = alarm_cancel(&chip->reverse_dping_alarm);
 				if (rc < 0)
@@ -3226,8 +3139,7 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 						"Couldn't cancel reverse_dping_alarm\n");
 				pm_relax(chip->dev);
 				if (tx_status == REVERSE_CHG_TX_SWITCH_DONE)
-					dev_err(chip->dev,
-						"reverse restart because of otg insertion\n");
+					dev_err(chip->dev, "reverse restart because of otg insertion\n");
 
 				break;
 			case TRANSFER:
@@ -3239,8 +3151,9 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 				pm_stay_awake(chip->dev);
 				/* set reverse charging state to started */
 				chip->is_reverse_chg = 4;
-				schedule_delayed_work(
-					&chip->reverse_sent_state_work, 0);
+				schedule_delayed_work(&chip->
+						      reverse_sent_state_work,
+						      0);
 				dev_info(chip->dev, "tx mode power transfer\n");
 				break;
 			case POWER_LIM:
@@ -3256,12 +3169,10 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 			case REVERSE_TEST_DONE:
 				rx_set_reverse_chg_mode(chip, false);
 				chip->wait_for_reverse_test = false;
-				dev_err(chip->dev,
-					"[ factory reverse test ] receiver reverse test done\n");
+				dev_err(chip->dev, "[ factory reverse test ] receiver reverse test done\n");
 				break;
 			case REVERSE_TEST_READY:
-				dev_err(chip->dev,
-					"[ factory reverse test ] receiver reverse test ready, cancel timer\n");
+				dev_err(chip->dev, "[ factory reverse test ] receiver reverse test ready, cancel timer\n");
 				alarm_cancel(&chip->reverse_test_ready_alarm);
 				break;
 			default:
@@ -3272,7 +3183,7 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 		return;
 	}
 
-	rx1619_read(chip, &rx_req, REG_RX_REV_CMD); //0x0020
+	rx1619_read(chip, &rx_req, REG_RX_REV_CMD);	//0x0020
 	if (rx_req <= 0) {
 		dev_info(chip->dev, "rx cmd error:%d\n", rx_req);
 		return;
@@ -3283,21 +3194,21 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 	mutex_lock(&chip->wireless_chg_int_lock);
 
 	//read data
-	rx1619_read(chip, &rx_rev_data[0], REG_RX_REV_DATA1); //0x0021
-	rx1619_read(chip, &rx_rev_data[1], REG_RX_REV_DATA2); //0x0022
-	rx1619_read(chip, &rx_rev_data[2], REG_RX_REV_DATA3); //0x0023
-	rx1619_read(chip, &rx_rev_data[3], REG_RX_REV_DATA4); //0x0024
+	rx1619_read(chip, &rx_rev_data[0], REG_RX_REV_DATA1);	//0x0021
+	rx1619_read(chip, &rx_rev_data[1], REG_RX_REV_DATA2);	//0x0022
+	rx1619_read(chip, &rx_rev_data[2], REG_RX_REV_DATA3);	//0x0023
+	rx1619_read(chip, &rx_rev_data[3], REG_RX_REV_DATA4);	//0x0024
 
 	dev_err(chip->dev, "[%s] rx_req,rx_rev_data=0x%x,0x%x,0x%x,0x%x,0x%x\n",
 		__func__, rx_req, rx_rev_data[0], rx_rev_data[1],
 		rx_rev_data[2], rx_rev_data[3]);
 
 	switch (rx_req) {
-	case 0x10: //get epp tx id
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+	case 0x10:		//get epp tx id
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		msleep(10);
-		chip->epp_tx_id_h = rx_rev_data[0]; //epp tx id high byte
-		chip->epp_tx_id_l = rx_rev_data[1]; //epp tx id low byte
+		chip->epp_tx_id_h = rx_rev_data[0];	//epp tx id high byte
+		chip->epp_tx_id_l = rx_rev_data[1];	//epp tx id low byte
 
 		if (chip->epp_tx_id_l == 0x59) {
 			dev_info(chip->dev,
@@ -3312,8 +3223,8 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 			 chip->epp_tx_id_h, chip->epp_tx_id_l);
 		break;
 
-	case 0x01: //LDO on Int
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+	case 0x01:		//LDO on Int
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		chip->epp_max_power = 5;
 		msleep(10);
 
@@ -3321,11 +3232,11 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 
 		chip->epp = (rx_rev_data[0] >> 7) & 0xff;
 		chip->epp_max_power = (rx_rev_data[0] & 0x7f);
-		g_hw_id_h = rx_rev_data[1]; //0x16
-		g_hw_id_l = rx_rev_data[2]; //0x19
+		g_hw_id_h = rx_rev_data[1];	//0x16
+		g_hw_id_l = rx_rev_data[2];	//0x19
 		g_fw_rx_id = rx_rev_data[3];
 		g_fw_tx_id = (~(fw_data_tx[sizeof(fw_data_tx) - 1])) & 0xff;
-		if (chip->epp) { //EPP
+		if (chip->epp) {	//EPP
 			chip->epp = 1;
 			rx1619_set_pmi_icl(chip, 30000);
 			dev_info(chip->dev,
@@ -3357,18 +3268,17 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 		} else
 			rx1619_set_pmi_icl(chip, DC_LOW_CURRENT);
 
-		dev_info(
-			chip->dev,
-			"[%s] hw_id_h=0x%x,hw_id_l=0x%x,fw_rx_id=0x%x,g_fw_tx_id=0x%x,g_epp_or_bpp=0x%x\n",
-			__func__, g_hw_id_h, g_hw_id_l, g_fw_rx_id, g_fw_tx_id,
-			g_epp_or_bpp);
+		dev_info(chip->dev,
+			 "[%s] hw_id_h=0x%x,hw_id_l=0x%x,fw_rx_id=0x%x,g_fw_tx_id=0x%x,g_epp_or_bpp=0x%x\n",
+			 __func__, g_hw_id_h, g_hw_id_l, g_fw_rx_id, g_fw_tx_id,
+			 g_epp_or_bpp);
 		rx1619_set_fod_param(chip, 0x1);
 		if (!chip->is_urd_device)
 			rx1619_enable_aicl(chip, false);
 		break;
 
-	case 0x02: //null
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+	case 0x02:		//null
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		if (chip->fod_mode == 0x1) {
 			rx1619_set_fod_param(chip, 0x2);
 		} else if (chip->fod_mode == 0x2) {
@@ -3380,40 +3290,39 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 			 __func__);
 		break;
 
-	case 0x03: //cali ok
+	case 0x03:		//cali ok
 		rx1619_enable_aicl(chip, true);
 
 		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);
 		msleep(10);
 		dev_info(chip->dev, "[rx1619] [%s] Calibration OK! \n",
 			 __func__);
-		if (chip->epp && chip->epp_max_power == 10) { //EPP
+		if (chip->epp && chip->epp_max_power == 10) {	//EPP
 			if (chip->op_mode == LN8282_OPMODE_SWITCHING)
-				rx1619_set_pmi_icl(chip, 1800000); //10W
+				rx1619_set_pmi_icl(chip, 1800000);	//10W
 			else
 				rx1619_set_pmi_icl(chip, 900000);
 		}
 		break;
 
-	case 0x04: //id ok
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+	case 0x04:		//id ok
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		msleep(10);
 
-		rx1619_read(chip, &g_tx_id_h, REG_RX_REV_DATA1); //0x0021
-		rx1619_read(chip, &g_tx_id_l, REG_RX_REV_DATA2); //0x0022
+		rx1619_read(chip, &g_tx_id_h, REG_RX_REV_DATA1);	//0x0021
+		rx1619_read(chip, &g_tx_id_l, REG_RX_REV_DATA2);	//0x0022
 
-		rx1619_write(chip, PRIVATE_ID_CMD,
-			     REG_RX_SENT_CMD); //0x86 authen req
+		rx1619_write(chip, PRIVATE_ID_CMD, REG_RX_SENT_CMD);	//0x86 authen req
 		rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM);
 		dev_err(chip->dev, "[rx1619] [%s] ID OK! \n", __func__);
 		break;
 
-	case 0x05: //sha one ok
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+	case 0x05:		//sha one ok
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		msleep(10);
 
-		rx1619_read(chip, &g_shaone_data_h, REG_RX_REV_DATA1); //0x0021
-		rx1619_read(chip, &g_shaone_data_l, REG_RX_REV_DATA2); //0x0022
+		rx1619_read(chip, &g_shaone_data_h, REG_RX_REV_DATA1);	//0x0021
+		rx1619_read(chip, &g_shaone_data_l, REG_RX_REV_DATA2);	//0x0022
 
 		rx1619_request_uuid(chip, chip->epp);
 		//rx1619_write(chip, PRIVATE_USB_TYPE_CMD, REG_RX_SENT_CMD);//0x87 usb type req
@@ -3425,27 +3334,25 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 					     ms_to_ktime(CMD_TIMEOUT_DELAY_MS));
 		break;
 
-	case 0x06: //USB type 0x6,0x14,0x0,0x19,0x5
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+	case 0x06:		//USB type 0x6,0x14,0x0,0x19,0x5
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		msleep(10);
 
 		rx1619_read(chip, &usb_type, REG_RX_REV_DATA1);
 
-		/*
+/*
 		rx1619_write(chip, PRIVATE_FAST_CHG_CMD, REG_RX_SENT_CMD);    //0x88 fast charge req
 		rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM);
 */
-		dev_info(chip->dev, "[rx1619] [%s] usb_type=0x%x\n", __func__,
-			 usb_type);
+		dev_info(chip->dev, "[rx1619] [%s] usb_type=0x%x\n",
+			 __func__, usb_type);
 
 		if (chip->is_car_tx && (usb_type >= ADAPTER_XIAOMI_QC3)) {
 			usb_type = ADAPTER_ZIMI_CAR_POWER;
 			val.intval = 1;
 			if (chip->wireless_psy)
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WLS_CAR_ADAPTER,
-					&val);
+				power_supply_set_property(chip->wireless_psy,
+							POWER_SUPPLY_PROP_WLS_CAR_ADAPTER, &val);
 		}
 
 		if (chip->is_voice_box_tx)
@@ -3503,13 +3410,13 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 			power_supply_changed(chip->usb_psy);
 		break;
 
-	case 0x07: //FC status 0x7,0x1,0x0,0x19,0x5
+	case 0x07:		//FC status 0x7,0x1,0x0,0x19,0x5
 		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);
 		msleep(10);
 
 		rx1619_read(chip, &g_fc_status, REG_RX_REV_DATA1);
-		dev_info(chip->dev, "[%s] FC status = %d\n", __func__,
-			 g_fc_status);
+		dev_info(chip->dev, "[%s] FC status = %d\n",
+			 __func__, g_fc_status);
 		if (chip->is_ble_tx)
 			rx1619_request_low_addr(chip);
 		if (g_fc_status == 1) {
@@ -3528,8 +3435,8 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 			}
 		}
 		break;
-	case 0x09: //get mac low addr
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+	case 0x09:		//get mac low addr
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		msleep(10);
 
 		for (i = 0; i < 3; i++)
@@ -3541,8 +3448,8 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 		rx1619_request_high_addr(chip);
 
 		break;
-	case 0x0a: //get mac high addr
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+	case 0x0a:		//get mac high addr
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		msleep(10);
 
 		for (i = 0; i < 3; i++)
@@ -3554,15 +3461,15 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 
 		rx1619_sent_tx_mac(chip);
 		break;
-	case 0x0b: //BLE flag -- bit0:BLEOK bit1:CEPOK bit2: OOBOK
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+	case 0x0b:		//BLE flag -- bit0:BLEOK bit1:CEPOK bit2: OOBOK
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		msleep(10);
 
 		ble_flag = rx_rev_data[0];
-		dev_info(chip->dev, "[%s] ble_flag = 0x%x \n", __func__,
-			 ble_flag);
+		dev_info(chip->dev, "[%s] ble_flag = 0x%x \n",
+			 __func__, ble_flag);
 		if (ble_flag & BIT(2)) {
-			if (!chip->is_oob_ok) { //OOB OK
+			if (!chip->is_oob_ok) {	//OOB OK
 				schedule_delayed_work(&chip->oob_set_cep_work,
 						      0);
 				chip->is_oob_ok = 1;
@@ -3574,21 +3481,21 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 			}
 		}
 		break;
-	case 0x0c: //RPP
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+	case 0x0c:		//RPP
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		msleep(10);
 
 		chip->rpp_val[0] = rx_rev_data[0];
 		chip->rpp_val[1] = rx_rev_data[1];
 
-		dev_info(chip->dev, "[%s] rp_h = 0x%x, rp_l = 0x%x\n", __func__,
-			 chip->rpp_val[0], chip->rpp_val[1]);
+		dev_info(chip->dev, "[%s] rp_h = 0x%x, rp_l = 0x%x\n",
+			 __func__, chip->rpp_val[0], chip->rpp_val[1]);
 
 		rx1619_set_rpp(chip);
 
 		break;
 	case 0x0d:
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		if (!chip->epp)
 			alarm_cancel(&chip->cmd_timeout_alarm);
 		if (chip->is_compatible_hwid) {
@@ -3607,16 +3514,16 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 			for (i = 0; i < 4; i++)
 				g_uuid_data[i] = rx_rev_data[i];
 
-			dev_info(
-				chip->dev,
-				"vendor:0x%x, module:0x%x, hw:0x%x and power:0x%x\n",
-				g_uuid_data[0], g_uuid_data[1], g_uuid_data[2],
-				g_uuid_data[3]);
+			dev_info(chip->dev,
+				 "vendor:0x%x, module:0x%x, hw:0x%x and power:0x%x\n",
+				 g_uuid_data[0], g_uuid_data[1], g_uuid_data[2],
+				 g_uuid_data[3]);
 
-			if (g_uuid_data[3] == 0x07 && g_uuid_data[1] == 0x1 &&
+			if (g_uuid_data[3] == 0x07 &&
+			    g_uuid_data[1] == 0x1 &&
 			    g_uuid_data[2] == 0x4 &&
-			    ((g_uuid_data[0] == 0x9) ||
-			     (g_uuid_data[0] == 0x1))) {
+			    ((g_uuid_data[0] == 0x9)
+			     || (g_uuid_data[0] == 0x1))) {
 				chip->is_ble_tx = 1;
 			} else if (g_uuid_data[3] == 0x01 &&
 				   g_uuid_data[1] == 0x2 &&
@@ -3635,27 +3542,26 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 				   g_uuid_data[0] == 0x9) {
 				chip->is_pan_tx = 1;
 			} else if (g_uuid_data[3] == 0x01 &&
-				   g_uuid_data[1] == 0x1 &&
-				   g_uuid_data[2] == 0xe &&
-				   g_uuid_data[0] == 0x1) {
+				g_uuid_data[1] == 0x1 &&
+				g_uuid_data[2] == 0xe &&
+				g_uuid_data[0] == 0x1) {
 				chip->is_train_tx = 1;
 			}
 		}
-		rx1619_write(chip, PRIVATE_USB_TYPE_CMD,
-			     REG_RX_SENT_CMD); //0x87 usb type req
+		rx1619_write(chip, PRIVATE_USB_TYPE_CMD, REG_RX_SENT_CMD);	//0x87 usb type req
 		rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM);
 
 		break;
-	case 0x0f: //error cmd
+	case 0x0f:		//error cmd
 		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);
 		err_cmd = rx_rev_data[0];
 		cnt = 0;
 		dev_info(chip->dev, "[%s] Receive error cmd %d\n", __func__,
 			 err_cmd);
-		if (!chip->epp &&
-		    ((err_cmd == ID_CMD) || (err_cmd == AUTH_CMD) ||
-		     (err_cmd == UUID_CMD) ||
-		     (err_cmd == PRIVATE_USB_TYPE_CMD))) {
+		if (!chip->epp
+		    && ((err_cmd == ID_CMD) || (err_cmd == AUTH_CMD)
+			|| (err_cmd == UUID_CMD)
+			|| (err_cmd == PRIVATE_USB_TYPE_CMD))) {
 			alarm_cancel(&chip->cmd_timeout_alarm);
 			for (i = 0; i < 7; i++) {
 				uA = (100000 + 100000 * i);
@@ -3694,82 +3600,70 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 		}
 		break;
 
-	case 0x1f: //for product test
+	case 0x1f:		//for product test
 		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);
 		msleep(10);
 
-		rx1619_read(chip, &tx_req, REG_RX_REV_DATA1); //0x0021
+		rx1619_read(chip, &tx_req, REG_RX_REV_DATA1);	//0x0021
 
-		dev_info(chip->dev, "[rx1619] [%s] tx_req=0x%x \n", __func__,
-			 tx_req);
+		dev_info(chip->dev, "[rx1619] [%s] tx_req=0x%x \n",
+			 __func__, tx_req);
 
-		if (tx_req == 0x12) { //iout
-			rx1619_write(chip, 0x38,
-				     REG_RX_SENT_DATA1); //sent header
-			rx1619_write(chip, 0x12, REG_RX_SENT_DATA2); //sent cmd
+		if (tx_req == 0x12) {	//iout
+			rx1619_write(chip, 0x38, REG_RX_SENT_DATA1);	//sent header
+			rx1619_write(chip, 0x12, REG_RX_SENT_DATA2);	//sent cmd
 
 			iout = rx1619_get_rx_iout(chip);
 			data_h = (iout & 0x00ff);
 			data_l = (iout & 0xff00) >> 8;
 			rx1619_write(chip, data_h, 0x0003);
 			rx1619_write(chip, data_l, 0x0004);
-			dev_info(
-				chip->dev,
-				"[rx1619] [%s] product test--0x12--0x%x,0x%x iout=%d \n",
-				__func__, data_h, data_l, iout);
-		} else if (tx_req == 0x13) { //vout
-			rx1619_write(chip, 0x38,
-				     REG_RX_SENT_DATA1); //sent header
-			rx1619_write(chip, 0x13, REG_RX_SENT_DATA2); //sent cmd
+			dev_info(chip->dev,
+				 "[rx1619] [%s] product test--0x12--0x%x,0x%x iout=%d \n",
+				 __func__, data_h, data_l, iout);
+		} else if (tx_req == 0x13) {	//vout
+			rx1619_write(chip, 0x38, REG_RX_SENT_DATA1);	//sent header
+			rx1619_write(chip, 0x13, REG_RX_SENT_DATA2);	//sent cmd
 
 			vout = rx1619_get_rx_vout(chip);
 			data_h = (vout & 0x00ff);
 			data_l = (vout & 0xff00) >> 8;
 			rx1619_write(chip, data_h, 0x0003);
 			rx1619_write(chip, data_l, 0x0004);
-			dev_info(
-				chip->dev,
-				"[rx1619] [%s] product test--0x13--0x%x,0x%x vout=%d \n",
-				__func__, data_h, data_l, vout);
-		} else if (tx_req == 0x24) { //firmware Version
-			rx1619_write(chip, 0x58,
-				     REG_RX_SENT_DATA1); //sent header
-			rx1619_write(chip, 0x24, REG_RX_SENT_DATA2); //sent cmd
+			dev_info(chip->dev,
+				 "[rx1619] [%s] product test--0x13--0x%x,0x%x vout=%d \n",
+				 __func__, data_h, data_l, vout);
+		} else if (tx_req == 0x24) {	//firmware Version
+			rx1619_write(chip, 0x58, REG_RX_SENT_DATA1);	//sent header
+			rx1619_write(chip, 0x24, REG_RX_SENT_DATA2);	//sent cmd
 			rx1619_write(chip, 0x00, REG_RX_SENT_DATA3);
 			rx1619_write(chip, 0x00, REG_RX_SENT_DATA4);
 			rx1619_write(chip, g_fw_rx_id, REG_RX_SENT_DATA5);
 			rx1619_write(chip, g_fw_tx_id, REG_RX_SENT_DATA6);
-			dev_info(
-				chip->dev,
-				"[rx1619] [%s] product test--0x24--rxtx_fw_version=0x%x,0x%x\n",
-				__func__, g_fw_rx_id, g_fw_tx_id);
-		} else if (tx_req == 0x23) { //RX chip ID
-			rx1619_write(chip, 0x38,
-				     REG_RX_SENT_DATA1); //sent header
-			rx1619_write(chip, 0x23, REG_RX_SENT_DATA2); //sent cmd
+			dev_info(chip->dev,
+				 "[rx1619] [%s] product test--0x24--rxtx_fw_version=0x%x,0x%x\n",
+				 __func__, g_fw_rx_id, g_fw_tx_id);
+		} else if (tx_req == 0x23) {	//RX chip ID
+			rx1619_write(chip, 0x38, REG_RX_SENT_DATA1);	//sent header
+			rx1619_write(chip, 0x23, REG_RX_SENT_DATA2);	//sent cmd
 			rx1619_write(chip, g_hw_id_h, REG_RX_SENT_DATA3);
 			rx1619_write(chip, g_hw_id_l, REG_RX_SENT_DATA4);
-			dev_info(
-				chip->dev,
-				"[rx1619] [%s] product test--0x23--rx_hw_id=0x%x,0x%x\n",
-				__func__, g_hw_id_h, g_hw_id_l);
-		} else if (tx_req == 0x0b) { //USB type
-			rx1619_write(chip, 0x28,
-				     REG_RX_SENT_DATA1); //sent header
-			rx1619_write(chip, 0x0b, REG_RX_SENT_DATA2); //sent cmd
+			dev_info(chip->dev,
+				 "[rx1619] [%s] product test--0x23--rx_hw_id=0x%x,0x%x\n",
+				 __func__, g_hw_id_h, g_hw_id_l);
+		} else if (tx_req == 0x0b) {	//USB type
+			rx1619_write(chip, 0x28, REG_RX_SENT_DATA1);	//sent header
+			rx1619_write(chip, 0x0b, REG_RX_SENT_DATA2);	//sent cmd
 			rx1619_write(chip, g_USB_TYPE, REG_RX_SENT_DATA3);
-			dev_info(
-				chip->dev,
-				"[rx1619] [%s] product test--0x25--g_USB_TYPE=0x%x \n",
-				__func__, g_USB_TYPE);
+			dev_info(chip->dev,
+				 "[rx1619] [%s] product test--0x25--g_USB_TYPE=0x%x \n",
+				 __func__, g_USB_TYPE);
 		} else if (tx_req == 0x30) {
 			//respond
 			rx1619_write(chip, 0x8D, REG_RX_SENT_CMD);
 			rx1619_write(chip, 0x18, REG_RX_SENT_DATA1);
 			rx1619_write(chip, 0x30, REG_RX_SENT_DATA2);
-			dev_info(
-				chip->dev,
-				"[ factory reverse test ] reverse charging test : receive request\n");
+			dev_info(chip->dev, "[ factory reverse test ] reverse charging test : receive request\n");
 
 			//start to check power good
 			chip->wait_for_reverse_test = true;
@@ -3778,13 +3672,12 @@ static void rx1619_wireless_int_work(struct work_struct *work)
 				"[rx1619] [%s] product test--other cmd \n",
 				__func__);
 
-		rx1619_write(chip, PRIVATE_PRODUCT_TEST_CMD,
-			     REG_RX_SENT_CMD); //sent test cmd
+		rx1619_write(chip, PRIVATE_PRODUCT_TEST_CMD, REG_RX_SENT_CMD);	//sent test cmd
 		rx1619_write(chip, AP_SENT_DATA_OK, REG_AP_RX_COMM);
 		break;
 
 	default:
-		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM); //receive ok
+		rx1619_write(chip, AP_REV_DATA_OK, REG_AP_RX_COMM);	//receive ok
 		msleep(10);
 		dev_err(chip->dev, "[rx1619] [%s] other private cmd \n",
 			__func__);
@@ -3836,17 +3729,19 @@ static int rx1619_parse_dt(struct rx1619_chg *chip)
 		return -EINVAL;
 	}
 
+
 	chip->enable_gpio = of_get_named_gpio(node, "rx,enable", 0);
 	if ((!gpio_is_valid(chip->enable_gpio)))
 		return -EINVAL;
+
 
 	chip->irq_gpio = of_get_named_gpio(node, "rx,irq_gpio", 0);
 	dev_info(chip->dev, "[%s]: rx1619_irq_gpio is %d\n", __func__,
 		 chip->irq_gpio);
 
 	if (!gpio_is_valid(chip->irq_gpio)) {
-		dev_err(chip->dev, "[rx1619] [%s] fail_irq_gpio %d\n", __func__,
-			chip->irq_gpio);
+		dev_err(chip->dev, "[rx1619] [%s] fail_irq_gpio %d\n",
+			__func__, chip->irq_gpio);
 		return -EINVAL;
 	}
 
@@ -3859,19 +3754,19 @@ static int rx1619_parse_dt(struct rx1619_chg *chip)
 	if (need_unconfig_pg)
 		chip->power_good_gpio = POWER_GOOD_GPIO;
 
-	chip->reverse_boost_enable_gpio =
-		of_get_named_gpio(node, "rx,reverse-booset-enable", 0);
+	chip->reverse_boost_enable_gpio = of_get_named_gpio(node, "rx,reverse-booset-enable", 0);
 	if ((!gpio_is_valid(chip->reverse_boost_enable_gpio))) {
 		dev_err(chip->dev, "get reverse_boost_enable_gpio fault\n");
 		return -EINVAL;
 	}
 
-	chip->wireless_by_usbin =
-		of_property_read_bool(node, "mi,wireless-by-usbin");
+	chip->wireless_by_usbin = of_property_read_bool(node,
+							"mi,wireless-by-usbin");
 
 	chip->is_urd_device = of_property_read_bool(node, "mi,urd-device");
 
 	return 0;
+
 }
 
 static int rx1619_gpio_init(struct rx1619_chg *chip)
@@ -3885,14 +3780,14 @@ static int rx1619_gpio_init(struct rx1619_chg *chip)
 	}
 
 	chip->rx_gpio_active =
-		pinctrl_lookup_state(chip->rx_pinctrl, "nu_active");
+	    pinctrl_lookup_state(chip->rx_pinctrl, "nu_active");
 	if (IS_ERR_OR_NULL(chip->rx_gpio_active)) {
 		dev_err(chip->dev, "No active config specified\n");
 		ret = PTR_ERR(chip->rx_gpio_active);
 		return ret;
 	}
 	chip->rx_gpio_suspend =
-		pinctrl_lookup_state(chip->rx_pinctrl, "nu_suspend");
+	    pinctrl_lookup_state(chip->rx_pinctrl, "nu_suspend");
 	if (IS_ERR_OR_NULL(chip->rx_gpio_suspend)) {
 		dev_err(chip->dev, "No suspend config specified\n");
 		ret = PTR_ERR(chip->rx_gpio_suspend);
@@ -3935,9 +3830,9 @@ static int rx1619_gpio_init(struct rx1619_chg *chip)
 
 	return ret;
 
-fail_irq_gpio:
+      fail_irq_gpio:
 	gpio_free(chip->irq_gpio);
-fail_power_good_gpio:
+      fail_power_good_gpio:
 	gpio_free(chip->power_good_gpio);
 
 	return ret;
@@ -3946,15 +3841,13 @@ fail_power_good_gpio:
 /*******************************************************
  * SET GPIO STATE TO SMB FOR IGNORE DC_POWER_ON IRQ*
  *******************************************************/
-/* define for reverse state of wireless charging */
+ /* define for reverse state of wireless charging */
 #define REVERSE_GPIO_STATE_UNSET 0
 #define REVERSE_GPIO_STATE_START 1
-#define REVERSE_GPIO_STATE_END 2
+#define REVERSE_GPIO_STATE_END     2
 static int rx1619_set_reverse_gpio_state(struct rx1619_chg *chip, int enable)
 {
-	union power_supply_propval reverse_val = {
-		0,
-	};
+	union power_supply_propval reverse_val = { 0, };
 	chip->reverse_gpio_state = !!enable;
 	if (!chip->wireless_psy)
 		chip->wireless_psy = power_supply_get_by_name("wireless");
@@ -3979,37 +3872,34 @@ static int rx1619_set_reverse_gpio_state(struct rx1619_chg *chip, int enable)
 
 static int rx_set_reverse_boost_enable_gpio(struct rx1619_chg *chip, int enable)
 {
-	int ret;
-	if (gpio_is_valid(chip->reverse_boost_enable_gpio)) {
-		ret = gpio_request(chip->reverse_boost_enable_gpio,
-				   "reverse-boost-enable-gpio");
-		if (ret) {
-			dev_err(chip->dev,
-				"%s: unable to reverse_boost_enable_gpio [%d]\n",
-				__func__, chip->reverse_boost_enable_gpio);
-		}
+   int ret;
+   if (gpio_is_valid(chip->reverse_boost_enable_gpio)) {
+	   ret = gpio_request(chip->reverse_boost_enable_gpio,
+				  "reverse-boost-enable-gpio");
+	   if (ret) {
+		   dev_err(chip->dev,
+			   "%s: unable to reverse_boost_enable_gpio [%d]\n",
+			   __func__, chip->reverse_boost_enable_gpio);
+	   }
 
-		ret = gpio_direction_output(chip->reverse_boost_enable_gpio,
-					    !!enable);
-		if (ret) {
-			dev_err(chip->dev,
-				"%s: cannot set direction for reverse_boost_enable_gpio  gpio [%d]\n",
-				__func__, chip->reverse_boost_enable_gpio);
-		}
-		gpio_free(chip->reverse_boost_enable_gpio);
-	} else
-		dev_err(chip->dev,
-			"%s: unable to set reverse_boost_enable_gpio\n");
+	   ret = gpio_direction_output(chip->reverse_boost_enable_gpio, !!enable);
+	   if (ret) {
+		   dev_err(chip->dev,
+			   "%s: cannot set direction for reverse_boost_enable_gpio  gpio [%d]\n",
+			   __func__, chip->reverse_boost_enable_gpio);
+	   }
+	   gpio_free(chip->reverse_boost_enable_gpio);
+   } else
+	   dev_err(chip->dev, "%s: unable to set reverse_boost_enable_gpio\n");
 
 	return ret;
 }
 
+
 static int rx_set_reverse_gpio(struct rx1619_chg *chip, int enable)
 {
 	int ret;
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 
 	if (!chip->wireless_psy)
 		chip->wireless_psy = power_supply_get_by_name("wireless");
@@ -4023,9 +3913,9 @@ static int rx_set_reverse_gpio(struct rx1619_chg *chip, int enable)
 	if (gpio_is_valid(chip->tx_on_gpio)) {
 		if (enable) {
 			rx1619_set_reverse_gpio_state(chip, enable);
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_SW_DISABLE_DC_EN, &val);
+			power_supply_set_property(chip->wireless_psy,
+						  POWER_SUPPLY_PROP_SW_DISABLE_DC_EN,
+						  &val);
 			rx_set_reverse_boost_enable_gpio(chip, enable);
 			msleep(100);
 		}
@@ -4049,9 +3939,9 @@ static int rx_set_reverse_gpio(struct rx1619_chg *chip, int enable)
 			msleep(100);
 			rx_set_reverse_boost_enable_gpio(chip, enable);
 			rx1619_set_reverse_gpio_state(chip, enable);
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_SW_DISABLE_DC_EN, &val);
+			power_supply_set_property(chip->wireless_psy,
+						  POWER_SUPPLY_PROP_SW_DISABLE_DC_EN,
+						  &val);
 		}
 
 	} else
@@ -4078,14 +3968,12 @@ static int rx_get_reverse_chg_mode(struct rx1619_chg *chip)
 #define REVERSE_COUNTRY_DOMESTIC 0
 #define REVERSE_COUNTRY_INTERNATIONAL 1
 
-#define REVERSE_CURRENT_1000MA 0x0A
-#define REVERSE_CURRENT_500MA 0x05
+#define REVERSE_CURRENT_1000MA       0x0A
+#define REVERSE_CURRENT_500MA        0x05
 
 static int rx_set_reverse_chg_mode(struct rx1619_chg *chip, int enable)
 {
-	union power_supply_propval wk_val = {
-		0,
-	};
+	union power_supply_propval wk_val = { 0, };
 	int ret, rc;
 
 	chip->wireless_psy = power_supply_get_by_name("wireless");
@@ -4101,27 +3989,25 @@ static int rx_set_reverse_chg_mode(struct rx1619_chg *chip, int enable)
 		if (enable) {
 			if (chip->wireless_psy) {
 				wk_val.intval = 1;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
-					&wk_val);
+				power_supply_set_property(chip->wireless_psy,
+							  POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
+							  &wk_val);
 			}
 			msleep(100);
 			/* set reverse fod */
 			rx1619_set_reverse_fod(chip, 0, 0);
 			rx1619_start_tx_function(chip);
-			alarm_start_relative(
-				&chip->reverse_dping_alarm,
-				ms_to_ktime(REVERSE_DPING_CHECK_DELAY_MS));
+			alarm_start_relative(&chip->reverse_dping_alarm,
+					     ms_to_ktime
+					     (REVERSE_DPING_CHECK_DELAY_MS));
 		} else {
 			dev_info(chip->dev,
 				 "disable reverse charging for wireless\n");
 			if (chip->wireless_psy) {
 				wk_val.intval = 0;
-				power_supply_set_property(
-					chip->wireless_psy,
-					POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
-					&wk_val);
+				power_supply_set_property(chip->wireless_psy,
+							  POWER_SUPPLY_PROP_WIRELESS_WAKELOCK,
+							  &wk_val);
 			}
 			cancel_delayed_work(&chip->reverse_chg_state_work);
 			cancel_delayed_work(&chip->reverse_dping_state_work);
@@ -4146,8 +4032,8 @@ static int rx_set_reverse_chg_mode(struct rx1619_chg *chip, int enable)
 static enum alarmtimer_restart reverse_chg_alarm_cb(struct alarm *alarm,
 						    ktime_t now)
 {
-	struct rx1619_chg *chip =
-		container_of(alarm, struct rx1619_chg, reverse_chg_alarm);
+	struct rx1619_chg *chip = container_of(alarm, struct rx1619_chg,
+					       reverse_chg_alarm);
 
 	dev_info(chip->dev, " Reverse Chg Alarm Triggered %lld\n",
 		 ktime_to_ms(now));
@@ -4162,8 +4048,8 @@ static enum alarmtimer_restart reverse_chg_alarm_cb(struct alarm *alarm,
 static enum alarmtimer_restart cmd_timeout_alarm_cb(struct alarm *alarm,
 						    ktime_t now)
 {
-	struct rx1619_chg *chip =
-		container_of(alarm, struct rx1619_chg, cmd_timeout_alarm);
+	struct rx1619_chg *chip = container_of(alarm, struct rx1619_chg,
+					       cmd_timeout_alarm);
 
 	dev_info(chip->dev, " CMD_timeout_alarm Triggered %lld\n",
 		 ktime_to_ms(now));
@@ -4180,9 +4066,7 @@ static enum alarmtimer_restart reverse_test_ready_alarm_cb(struct alarm *alarm,
 	struct rx1619_chg *chip = container_of(alarm, struct rx1619_chg,
 					       reverse_test_ready_alarm);
 
-	dev_info(
-		chip->dev,
-		"[ factory reverse test ] reverse_rest_ready_alarm Triggered\n");
+	dev_info(chip->dev, "[ factory reverse test ] reverse_rest_ready_alarm Triggered\n");
 
 	/* Atomic context, cannot use voter */
 	pm_stay_awake(chip->dev);
@@ -4195,8 +4079,8 @@ static enum alarmtimer_restart reverse_test_ready_alarm_cb(struct alarm *alarm,
 static enum alarmtimer_restart reverse_dping_alarm_cb(struct alarm *alarm,
 						      ktime_t now)
 {
-	struct rx1619_chg *chip =
-		container_of(alarm, struct rx1619_chg, reverse_dping_alarm);
+	struct rx1619_chg *chip = container_of(alarm, struct rx1619_chg,
+					       reverse_dping_alarm);
 
 	dev_info(chip->dev, "Reverse Dping Alarm Triggered %lld\n",
 		 ktime_to_ms(now));
@@ -4210,9 +4094,7 @@ static enum alarmtimer_restart reverse_dping_alarm_cb(struct alarm *alarm,
 
 static void rx1619_set_present(struct rx1619_chg *chip, int enable)
 {
-	union power_supply_propval val = {
-		0,
-	};
+	union power_supply_propval val = { 0, };
 
 	dev_info(chip->dev, "dc plug %s\n", enable ? "in" : "out");
 
@@ -4240,9 +4122,8 @@ static void rx1619_set_present(struct rx1619_chg *chip, int enable)
 		chip->target_curr = 0;
 		chip->is_car_tx = 0;
 		if (chip->wireless_psy)
-			power_supply_set_property(
-				chip->wireless_psy,
-				POWER_SUPPLY_PROP_WLS_CAR_ADAPTER, &val);
+			power_supply_set_property(chip->wireless_psy,
+						POWER_SUPPLY_PROP_WLS_CAR_ADAPTER, &val);
 		chip->is_voice_box_tx = 0;
 		chip->is_train_tx = 0;
 		chip->is_ble_tx = 0;
@@ -4263,12 +4144,12 @@ static void rx1619_set_present(struct rx1619_chg *chip, int enable)
 }
 
 /* set otg state while reverse status */
-#define OTG_REG_ADDR 0x00
-#define OTG_PLUGIN_CMD 0x12
-#define OTG_PLUGOUT_CMD 0x11
-#define OTG_STATUS_CMD 0x0000
-#define OTG_TRIGGER_ADDR 0x000C
-#define OTG_TRIGGER_CMD 0x55
+#define OTG_REG_ADDR            0x00
+#define OTG_PLUGIN_CMD          0x12
+#define OTG_PLUGOUT_CMD         0x11
+#define OTG_STATUS_CMD          0x0000
+#define OTG_TRIGGER_ADDR        0x000C
+#define OTG_TRIGGER_CMD         0x55
 
 static int rx_set_otg_state(struct rx1619_chg *chip, int plugin)
 {
@@ -4328,8 +4209,8 @@ static ssize_t chip_vrect_show(struct device *dev,
 	return scnprintf(buf, PAGE_SIZE, "rx1619 Vrect : %d mV\n", vrect);
 }
 
-static ssize_t chip_vout_show(struct device *dev, struct device_attribute *attr,
-			      char *buf)
+static ssize_t chip_vout_show(struct device *dev,
+			      struct device_attribute *attr, char *buf)
 {
 	unsigned int vout = 0;
 
@@ -4338,8 +4219,8 @@ static ssize_t chip_vout_show(struct device *dev, struct device_attribute *attr,
 	return scnprintf(buf, PAGE_SIZE, "%d\n", vout);
 }
 
-static ssize_t chip_iout_show(struct device *dev, struct device_attribute *attr,
-			      char *buf)
+static ssize_t chip_iout_show(struct device *dev,
+			      struct device_attribute *attr, char *buf)
 {
 	unsigned int iout = 0;
 
@@ -4349,8 +4230,8 @@ static ssize_t chip_iout_show(struct device *dev, struct device_attribute *attr,
 }
 
 static ssize_t chip_vout_store(struct device *dev,
-			       struct device_attribute *attr, const char *buf,
-			       size_t count)
+			       struct device_attribute *attr,
+			       const char *buf, size_t count)
 {
 	int index;
 
@@ -4385,8 +4266,8 @@ static ssize_t chip_debug_show(struct device *dev,
 }
 
 static ssize_t chip_debug_store(struct device *dev,
-				struct device_attribute *attr, const char *buf,
-				size_t count)
+				struct device_attribute *attr,
+				const char *buf, size_t count)
 {
 	return count;
 }
@@ -4397,8 +4278,7 @@ static ssize_t chip_fod_parameter_store(struct device *dev,
 {
 	int i;
 	for (i = 0; i < 8; i++) {
-		fod_param[i] =
-			(char)simple_strtoul(buf, NULL, 16); //fod_param[0]
+		fod_param[i] = (char)simple_strtoul(buf, NULL, 16);	//fod_param[0]
 		buf += 3;
 	}
 
@@ -4413,6 +4293,7 @@ static ssize_t chip_firmware_update_show(struct device *dev,
 					 struct device_attribute *attr,
 					 char *buf)
 {
+
 	bool ret = false;
 	u8 boot_project_id_h = 0;
 	u8 boot_project_id_l = 0;
@@ -4445,24 +4326,23 @@ static ssize_t chip_firmware_update_show(struct device *dev,
 
 	} else {
 		boot_fw_version =
-			(~fw_data_boot[sizeof(fw_data_boot) - 1]) & 0xff;
+		    (~fw_data_boot[sizeof(fw_data_boot) - 1]) & 0xff;
 		tx_fw_version = (~fw_data_tx[sizeof(fw_data_tx) - 1]) & 0xff;
 		rx_fw_version = (~fw_data_rx[sizeof(fw_data_rx) - 1]) & 0xff;
 		boot_project_id_h =
-			(~fw_data_boot[sizeof(fw_data_boot) - 3]) & 0xff;
+		    (~fw_data_boot[sizeof(fw_data_boot) - 3]) & 0xff;
 		boot_project_id_l =
-			(~fw_data_boot[sizeof(fw_data_boot) - 2]) & 0xff;
+		    (~fw_data_boot[sizeof(fw_data_boot) - 2]) & 0xff;
 		tx_project_id_h = (~fw_data_tx[sizeof(fw_data_tx) - 3]) & 0xff;
 		tx_project_id_l = (~fw_data_tx[sizeof(fw_data_tx) - 2]) & 0xff;
 		rx_project_id_h = (~fw_data_rx[sizeof(fw_data_rx) - 3]) & 0xff;
 		rx_project_id_l = (~fw_data_rx[sizeof(fw_data_rx) - 2]) & 0xff;
 
-		dev_info(
-			g_chip->dev,
-			"boot_fw_version=%c%c_V%02x, tx_fw_version=%c%c_V%02x, rx_fw_version=%c%c_V%02x \n",
-			boot_project_id_h, boot_project_id_l, boot_fw_version,
-			tx_project_id_h, tx_project_id_l, tx_fw_version,
-			rx_project_id_h, rx_project_id_l, rx_fw_version);
+		dev_info(g_chip->dev,
+			 "boot_fw_version=%c%c_V%02x, tx_fw_version=%c%c_V%02x, rx_fw_version=%c%c_V%02x \n",
+			 boot_project_id_h, boot_project_id_l, boot_fw_version,
+			 tx_project_id_h, tx_project_id_l, tx_fw_version,
+			 rx_project_id_h, rx_project_id_l, rx_fw_version);
 
 		dev_info(g_chip->dev,
 			 "[rx1619] [%s] Firmware Update Success!!! \n",
@@ -4510,8 +4390,8 @@ static ssize_t chip_vout_calibration_store(struct device *dev,
 	return count;
 }
 
-static ssize_t txon_show(struct device *dev, struct device_attribute *attr,
-			 char *buf)
+static ssize_t txon_show(struct device *dev,
+			 struct device_attribute *attr, char *buf)
 {
 	int mode;
 
@@ -4520,7 +4400,8 @@ static ssize_t txon_show(struct device *dev, struct device_attribute *attr,
 	return scnprintf(buf, PAGE_SIZE, "reverse chg mode : %d\n", mode);
 }
 
-static ssize_t txon_store(struct device *dev, struct device_attribute *attr,
+static ssize_t txon_store(struct device *dev,
+			  struct device_attribute *attr,
 			  const char *buf, size_t count)
 {
 	int ret, enable;
@@ -4542,9 +4423,8 @@ static ssize_t attr_firmware_bin_show(struct device *dev,
 		dev_err(g_chip->dev,
 			"[rx1619] [%s] RX Firmware Push failed! Please try again!\n",
 			__func__);
-		return scnprintf(
-			buf, PAGE_SIZE,
-			"RX Firmware Push failed! Please try again! \n");
+		return scnprintf(buf, PAGE_SIZE,
+				 "RX Firmware Push failed! Please try again! \n");
 
 	} else {
 		dev_info(g_chip->dev, "rx_fw_version=%c%c_V%02x \n",
@@ -4553,11 +4433,10 @@ static ssize_t attr_firmware_bin_show(struct device *dev,
 		dev_info(g_chip->dev,
 			 "[rx1619] [%s] RX Firmware Push Success!!! \n",
 			 __func__);
-		return scnprintf(
-			buf, PAGE_SIZE,
-			"RX Firmware Push Success!!! rx_fw_ver=%c%c_V%02x\n",
-			rx_bin_project_id_h, rx_bin_project_id_l,
-			rx_fw_version);
+		return scnprintf(buf, PAGE_SIZE,
+				 "RX Firmware Push Success!!! rx_fw_ver=%c%c_V%02x\n",
+				 rx_bin_project_id_h, rx_bin_project_id_l,
+				 rx_fw_version);
 	}
 }
 
@@ -4585,7 +4464,7 @@ static ssize_t attr_firmware_bin_store(struct device *dev,
 	g_chip->rx_fw_bin = rx_fw_bin;
 	g_chip->rx_fw_len += count;
 
-out:
+      out:
 	return count;
 }
 
@@ -4812,8 +4691,9 @@ extern char *saved_command_line;
 
 static int get_cmdline(struct rx1619_chg *chip)
 {
-	if (strnstr(saved_command_line,
-		    "androidboot.mode=", strlen(saved_command_line))) {
+	if (strnstr(saved_command_line, "androidboot.mode=",
+		    strlen(saved_command_line))) {
+
 		chip->power_off_mode = 1;
 		dev_info(chip->dev,
 			 "[idtp9220]: enter power off charging app\n");
@@ -4832,7 +4712,7 @@ static int rx1619_probe(struct i2c_client *client,
 	struct kobject *rx1619_kobj;
 	//int drv_load = 0;
 
-	struct power_supply_config wip_psy_cfg = {};
+	struct power_supply_config wip_psy_cfg = { };
 	chip = devm_kzalloc(&client->dev, sizeof(*chip), GFP_KERNEL);
 	if (!chip) {
 		dev_err(&client->dev,
@@ -4890,10 +4770,11 @@ static int rx1619_probe(struct i2c_client *client,
 	chip->wip_psy_d.properties = rx1619_wireless_properties;
 	chip->wip_psy_d.num_properties = ARRAY_SIZE(rx1619_wireless_properties);
 	chip->wip_psy_d.property_is_writeable = rx1619_prop_is_writeable,
-	wip_psy_cfg.drv_data = chip;
+	    wip_psy_cfg.drv_data = chip;
 
-	chip->wip_psy = devm_power_supply_register(chip->dev, &chip->wip_psy_d,
-						   &wip_psy_cfg);
+	chip->wip_psy =
+	    devm_power_supply_register(chip->dev, &chip->wip_psy_d,
+				       &wip_psy_cfg);
 	if (IS_ERR(chip->wip_psy)) {
 		dev_err(chip->dev, "Couldn't register wip psy rc=%ld\n",
 			PTR_ERR(chip->wip_psy));
@@ -4901,12 +4782,14 @@ static int rx1619_probe(struct i2c_client *client,
 	}
 
 	if (chip->client->irq) {
-		ret = devm_request_threaded_irq(
-			&chip->client->dev, chip->client->irq, NULL,
-			rx1619_chg_stat_handler,
-			(IRQF_TRIGGER_FALLING | IRQF_TRIGGER_RISING |
-			 IRQF_ONESHOT),
-			"rx1619_chg_stat_irq", chip);
+		ret =
+		    devm_request_threaded_irq(&chip->client->dev,
+					      chip->client->irq, NULL,
+					      rx1619_chg_stat_handler,
+					      (IRQF_TRIGGER_FALLING |
+					       IRQF_TRIGGER_RISING |
+					       IRQF_ONESHOT),
+					      "rx1619_chg_stat_irq", chip);
 		if (ret) {
 			dev_err(chip->dev, "Failed irq = %d ret = %d\n",
 				chip->client->irq, ret);
@@ -4915,12 +4798,14 @@ static int rx1619_probe(struct i2c_client *client,
 	enable_irq_wake(chip->client->irq);
 
 	if (chip->power_good_irq) {
-		ret = devm_request_threaded_irq(
-			&chip->client->dev, chip->power_good_irq, NULL,
-			rx1619_power_good_handler,
-			(IRQF_TRIGGER_FALLING | IRQF_TRIGGER_RISING |
-			 IRQF_ONESHOT),
-			"rx1619_power_good_irq", chip);
+		ret =
+		    devm_request_threaded_irq(&chip->client->dev,
+					      chip->power_good_irq, NULL,
+					      rx1619_power_good_handler,
+					      (IRQF_TRIGGER_FALLING |
+					       IRQF_TRIGGER_RISING |
+					       IRQF_ONESHOT),
+					      "rx1619_power_good_irq", chip);
 		if (ret) {
 			dev_err(chip->dev, "Failed irq = %d ret = %d\n",
 				chip->power_good_irq, ret);
@@ -4944,8 +4829,8 @@ static int rx1619_probe(struct i2c_client *client,
 	//rx1619_dump_reg();
 	g_chip = chip;
 	if (alarmtimer_get_rtcdev()) {
-		alarm_init(&chip->reverse_test_ready_alarm, ALARM_BOOTTIME,
-			   reverse_test_ready_alarm_cb);
+		alarm_init(&chip->reverse_test_ready_alarm,
+			   ALARM_BOOTTIME, reverse_test_ready_alarm_cb);
 	} else {
 		dev_err(chip->dev,
 			"Failed to initialize reverse_test_ready_alarm alarm\n");
@@ -4953,8 +4838,8 @@ static int rx1619_probe(struct i2c_client *client,
 	}
 
 	if (alarmtimer_get_rtcdev()) {
-		alarm_init(&chip->reverse_dping_alarm, ALARM_BOOTTIME,
-			   reverse_dping_alarm_cb);
+		alarm_init(&chip->reverse_dping_alarm,
+			   ALARM_BOOTTIME, reverse_dping_alarm_cb);
 	} else {
 		dev_err(chip->dev,
 			"Failed to initialize reverse dping alarm\n");
@@ -4962,16 +4847,16 @@ static int rx1619_probe(struct i2c_client *client,
 	}
 
 	if (alarmtimer_get_rtcdev()) {
-		alarm_init(&chip->reverse_chg_alarm, ALARM_BOOTTIME,
-			   reverse_chg_alarm_cb);
+		alarm_init(&chip->reverse_chg_alarm,
+			   ALARM_BOOTTIME, reverse_chg_alarm_cb);
 	} else {
 		dev_err(chip->dev, "Failed to initialize reverse chg alarm\n");
 		return -ENODEV;
 	}
 
 	if (alarmtimer_get_rtcdev()) {
-		alarm_init(&chip->cmd_timeout_alarm, ALARM_BOOTTIME,
-			   cmd_timeout_alarm_cb);
+		alarm_init(&chip->cmd_timeout_alarm,
+			   ALARM_BOOTTIME, cmd_timeout_alarm_cb);
 	} else {
 		dev_err(chip->dev, "Failed to initialize cmd_timeout_alarm\n");
 		return -ENODEV;
@@ -4990,11 +4875,10 @@ static int rx1619_probe(struct i2c_client *client,
 	}
 
 	if (!g_rx1619_first_flag)
-		schedule_delayed_work(&chip->rx_first_boot,
-				      msecs_to_jiffies(30000));
+		schedule_delayed_work(&chip->rx_first_boot, msecs_to_jiffies(30000));
 
 	return 0;
-error_sysfs:
+      error_sysfs:
 	sysfs_remove_group(rx1619_kobj, &rx1619_sysfs_group_attrs);
 	dev_err(chip->dev, "[rx1619] [%s] rx1619 probe error_sysfs! \n",
 		__func__);
@@ -5025,16 +4909,14 @@ static int rx1619_remove(struct i2c_client *client)
 }
 
 static const struct i2c_device_id rx1619_id[] = {
-	{ rx1619_DRIVER_NAME, 0 },
+	{rx1619_DRIVER_NAME, 0},
 	{},
 };
 
 MODULE_DEVICE_TABLE(i2c, rx1619_id);
 
 static struct of_device_id rx1619_match_table[] = {
-	{
-		.compatible = "nuvolta,wl_charger_rx1619",
-	},
+	{.compatible = "nuvolta,wl_charger_rx1619",},
 	{}
 };
 
@@ -5077,10 +4959,12 @@ static int __init early_parse_hw_level(char *p)
 	if (p) {
 		if (!strcmp(p, "P0.1") && strlen(p) == strlen("P0.1"))
 			is_nvt_rx = true;
-		if ((!strcmp(p, BOARD_P01) && strlen(p) == strlen(BOARD_P01)) ||
-		    (!strcmp(p, BOARD_P1) && strlen(p) == strlen(BOARD_P1)) ||
-		    (!strcmp(p, BOARD_P11) && strlen(p) == strlen(BOARD_P11)))
+		if ((!strcmp(p, BOARD_P01) && strlen(p) == strlen(BOARD_P01))
+			|| (!strcmp(p, BOARD_P1) && strlen(p) == strlen(BOARD_P1))
+			|| (!strcmp(p, BOARD_P11) && strlen(p) == strlen(BOARD_P11))
+			)
 			need_unconfig_pg = true;
+
 	}
 	return 0;
 }

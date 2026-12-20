@@ -13,29 +13,7 @@ config RX1619
 	  The driver controls rx1619 via I2C and
 	  supports device-tree interface.
 
-config RX1619_CAS
-	tristate "RX1619 wireless Charger"
-	depends on I2C
-	help
-	  Say Y to include support for rx1619 wireless Charger.
-	  RX1619 is a wireless battery charger chip.
-	  The driver supports charger enable/disable.
-	  The driver reports the charger status via the power supply framework.
-	  The driver controls rx1619 via I2C and
-	  supports device-tree interface.
-
 config RX1619_TRIM
-	tristate "RX1619 TRIM"
-	depends on I2C
-	help
-	  Say Y to include support for rx1619 wireless Charger.
-	  RX1619 is a wireless battery charger chip.
-	  The driver supports charger enable/disable.
-	  The driver reports the charger status via the power supply framework.
-	  The driver controls rx1619 via I2C and
-	  supports device-tree interface.
-
-config RX1619_TRIM_CAS
 	tristate "RX1619 TRIM"
 	depends on I2C
 	help

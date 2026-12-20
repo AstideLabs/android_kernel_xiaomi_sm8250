@@ -26,7 +26,7 @@
 #include <asm/uaccess.h>
 //#include <soc/qcom/socinfo.h>
 
-#define rx1619_1_DRIVER_NAME "rx1619_trim"
+#define rx1619_1_DRIVER_NAME      "rx1619_trim"
 
 static struct rx1619_1_chg *g_chip;
 
@@ -124,16 +124,14 @@ static int rx1619_1_remove(struct i2c_client *client)
 }
 
 static const struct i2c_device_id rx1619_1_id[] = {
-	{ rx1619_1_DRIVER_NAME, 0 },
+	{rx1619_1_DRIVER_NAME, 0},
 	{},
 };
 
 MODULE_DEVICE_TABLE(i2c, rx1619_1_id);
 
 static struct of_device_id rx1619_1_match_table[] = {
-	{
-		.compatible = "nuvolta,wl_rx1619_trim",
-	},
+	{.compatible = "nuvolta,wl_rx1619_trim",},
 	{}
 };
 

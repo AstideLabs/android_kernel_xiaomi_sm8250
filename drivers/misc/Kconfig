@@ -654,6 +654,20 @@ config MMHARDWARE_OTHER_DETECTION
 	help
 	  Say Y here if you want to enable mmhardware other detection.
 
+config PERF_HELPER
+	tristate "Record perflock messages"
+	default n
+	help
+	  This module supports recording perflock history and other perf
+	  messages.
+
+config BOOTUP_RECLAIM
+	bool "bootup reclaim"
+	depends on PERF_HELPER && MEMCG
+	default n
+	help
+	  Reclaim global memory during bootup.
+
 source "drivers/misc/c2port/Kconfig"
 source "drivers/misc/eeprom/Kconfig"
 source "drivers/misc/cb710/Kconfig"

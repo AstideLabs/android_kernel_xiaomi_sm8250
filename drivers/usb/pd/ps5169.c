@@ -179,6 +179,9 @@ static void ps5169_set_config(struct ps5169_info *info)
 
 	ret |= ps5169_update_reg(info, 0xA0, 0x02);		
 
+	ret |= ps5169_update_reg(info, 0x8d, 0x01);
+	ret |= ps5169_update_reg(info, 0x90, 0x01);
+
 
 	ret |= ps5169_update_reg(info, 0x51, 0x87);
 

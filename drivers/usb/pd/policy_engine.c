@@ -4049,6 +4049,12 @@ static void handle_disconnect(struct usbpd *pd)
 					POWER_SUPPLY_PROP_HAS_DP, &pval);
 		}
 	}
+
+	if (pd->ps_psy) {
+		pval.intval = 0;
+		power_supply_set_property(pd->ps_psy,
+				POWER_SUPPLY_PROP_PS_EN, &pval);
+	}
 }
 
 static void handle_hard_reset(struct usbpd *pd)
@@ -6060,7 +6066,8 @@ static void usbpd_pdo_workfunc(struct work_struct *w)
 				if (max_volt >= 20000)
 					pd->is_support_2s = true;
 			}
-			if (pps_max_watts < max_volt * max_curr) {
+			if ((pd->batt_2s || PD_APDO_MAX_VOLT(pdo) * 100 <= 11000) &&
+			    pps_max_watts < max_volt * max_curr) {
 				if (!IS_ENABLED(CONFIG_MACH_XIAOMI_DAGU) || max_volt < 20000)
 					pps_max_watts = max_volt * max_curr;
 				if(pps_max_watts >120000000 && pps_max_watts < 130000000)
@@ -6080,17 +6087,15 @@ static void usbpd_pdo_workfunc(struct work_struct *w)
 
 	if (pd->verifed) {
 		pps_max_mwatt = pps_max_watts / 1000  / 1000;
-		if (pps_max_mwatt != pd->apdo_max) {
-			pd->apdo_max = pps_max_mwatt;
+		pd->apdo_max = pps_max_mwatt;
 #ifdef CONFIG_MACH_XIAOMI_MUNCH
-			val.intval = pps_max_mwatt;
+		val.intval = pps_max_mwatt;
 #else
-			val.intval = min(pps_max_mwatt, pd->power_max);
+		val.intval = min(pps_max_mwatt, pd->power_max);
 #endif
-			power_supply_set_property(pd->usb_psy,
-					POWER_SUPPLY_PROP_APDO_MAX, &val);
-			usbpd_err(&pd->dev, "pps_max_watts[%d]\n", pps_max_mwatt);
-		}
+		power_supply_set_property(pd->usb_psy,
+				POWER_SUPPLY_PROP_APDO_MAX, &val);
+		usbpd_err(&pd->dev, "pps_max_watts[%d]\n", pps_max_mwatt);
 	}
 
 	if (pd->batt_2s) {

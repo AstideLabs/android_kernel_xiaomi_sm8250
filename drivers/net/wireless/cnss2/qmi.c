@@ -28,15 +28,11 @@
 #define ELF_BDF_FILE_NAME_L3A		 "bd_l3a.elf"
 #define ELF_BDF_FILE_NAME_L3A_GLOBAL		 "bd_l3agl.elf"
 
-#define ELF_BDF_FILE_NAME_L10A		 "bd_l10a.elf"
-#define ELF_BDF_FILE_NAME_L10A_GLOBAL	 "bd_l10agl.elf"
-
 #define ELF_BDF_FILE_NAME_L11R           "bd_l11r.elf"
 #define ELF_BDF_FILE_NAME_L11R_GLOBAL    "bd_l11rgl.elf"
+#define ELF_BDF_FILE_NAME_L11R_INDIA     "bd_l11rin.elf"
 
 #define ELF_BDF_FILE_NAME_J1S		 "bd_j1s.elf"
-
-#define ELF_BDF_FILE_NAME_J2S		 "bd_j2s.elf"
 
 #define ELF_BDF_FILE_NAME_J3S		 "bd_j3s.elf"
 #define ELF_BDF_FILE_NAME_J3S_GLOBAL	 "bd_j3sgl.elf"
@@ -50,6 +46,10 @@
 #define ELF_BDF_FILE_NAME_K81A           "bd_k81a.elf"
 
 #define ELF_BDF_FILE_NAME_L81A           "bd_l81a.elf"
+
+#define ELF_BDF_FILE_NAME_M82            "bd_m82.elf"
+#define ELF_BDF_FILE_NAME_M82_GLOBAL     "bd_m82gl.elf"
+#define ELF_BDF_FILE_NAME_M82_INDIA      "bd_m82in.elf"
 
 #define ELF_BDF_FILE_NAME_GF		"bdwlang.elf"
 #define ELF_BDF_FILE_NAME_PREFIX	"bdwlan.e"
@@ -600,9 +600,6 @@ static void cnss_get_xiaomi_bdf_elf_file_name(char *filename_tmp, u32 filename_l
 	case HARDWARE_PLATFORM_CAS:
 		snprintf(filename_tmp, filename_len, ELF_BDF_FILE_NAME_J1S);
 		break;
-	case HARDWARE_PLATFORM_THYME:
-		snprintf(filename_tmp, filename_len, ELF_BDF_FILE_NAME_J2S);
-		break;
 	case HARDWARE_PLATFORM_APOLLO:
 		switch (hw_country_ver) {
 		case (uint32_t)CountryGlobal:
@@ -650,6 +647,9 @@ static void cnss_get_xiaomi_bdf_elf_file_name(char *filename_tmp, u32 filename_l
 		case (uint32_t)CountryGlobal:
 			snprintf(filename_tmp, filename_len, ELF_BDF_FILE_NAME_L11R_GLOBAL);
 			break;
+		case (uint32_t)CountryIndia:
+			snprintf(filename_tmp, filename_len, ELF_BDF_FILE_NAME_L11R_INDIA);
+			break;
 		default:
 			snprintf(filename_tmp, filename_len, ELF_BDF_FILE_NAME_L11R);
 			break;
@@ -657,6 +657,19 @@ static void cnss_get_xiaomi_bdf_elf_file_name(char *filename_tmp, u32 filename_l
 		break;
 	case HARDWARE_PLATFORM_DAGU:
 		snprintf(filename_tmp, filename_len, ELF_BDF_FILE_NAME_L81A);
+		break;
+	case HARDWARE_PLATFORM_PIPA:
+		switch (hw_country_ver) {
+		case (uint32_t)CountryGlobal:
+			snprintf(filename_tmp, filename_len, ELF_BDF_FILE_NAME_M82_GLOBAL);
+			break;
+		case (uint32_t)CountryIndia:
+			snprintf(filename_tmp, filename_len, ELF_BDF_FILE_NAME_M82_INDIA);
+			break;
+		default:
+			snprintf(filename_tmp, filename_len, ELF_BDF_FILE_NAME_M82);
+			break;
+		}
 		break;
 	default:
 		switch (hw_country_ver) {

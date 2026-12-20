@@ -65,7 +65,11 @@ extern int mi_log_level;
 			pr_err(fmt, ##args);                                   \
 	} while (0)
 
+#ifdef CONFIG_XIAOMI_MIUI
+#define XIAOMI_ROI	1
+#else
 #define XIAOMI_ROI	0
+#endif
 
 #if XIAOMI_ROI
 #define DIFF_SENSE_NODE 7
@@ -195,6 +199,10 @@ extern int update_palm_sensor_value(int value);
 extern int update_p_sensor_value(int value);
 
 int xiaomitouch_register_modedata(struct xiaomi_touch_interface *data);
+
+#if XIAOMI_ROI
+extern void xiaomi_touch_send_btn_tap_key(int status);
+#endif
 
 #ifdef CONFIG_TOUCHSCREEN_NEW_PEN_CONNECT_STRATEGY
 int update_pen_connect_strategy_value(bool pen_active);

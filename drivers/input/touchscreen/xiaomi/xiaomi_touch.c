@@ -470,46 +470,46 @@ static ssize_t xiaomi_partial_diff_data_show(struct device *dev,
 
 	struct xiaomi_touch_pdata *pdata = dev_get_drvdata(dev);
 
-	if (pdata->touch_data->partial_diff_data_read && pdata->diff_data) {
-		ret = pdata->touch_data->partial_diff_data_read(
-			pdata->diff_data);
-	} else {
+	if (!pdata || !pdata->touch_data ||
+	    !pdata->touch_data->partial_diff_data_read || !pdata->diff_data) {
 		MI_TOUCH_LOGE(1, "null pointer return");
 		return -EINVAL;
 	}
 
-	if (ret > 0 && pdata->debug_roi_flag) {
-		count = snprintf(temp_buf, all_str_len,
-				 "flag=%d,frame=%d,x=%d,y=%d\n",
-				 pdata->diff_data->flag,
-				 pdata->diff_data->frame, pdata->diff_data->x,
-				 pdata->diff_data->y);
+	ret = pdata->touch_data->partial_diff_data_read(pdata->diff_data);
+	if (ret <= 0)
+		return ret < 0 ? ret : 0;
+
+	if (pdata->debug_roi_flag) {
+		count = scnprintf(temp_buf, all_str_len,
+				  "flag=%d,frame=%d,x=%d,y=%d\n",
+				  pdata->diff_data->flag,
+				  pdata->diff_data->frame, pdata->diff_data->x,
+				  pdata->diff_data->y);
 
 		all_str_len -= count;
 		temp_buf += count;
 
-		for (i = 0; i < DIFF_SENSE_NODE * DIFF_SENSE_NODE; i++) {
-			count = snprintf(temp_buf, all_str_len, "%4d,",
-					 pdata->diff_data->data[i]);
+		for (i = 0; i < DIFF_SENSE_NODE * DIFF_FORCE_NODE; i++) {
+			count = scnprintf(temp_buf, all_str_len, "%4d,",
+					  pdata->diff_data->data[i]);
 			all_str_len -= count;
 			temp_buf += count;
 
 			if (((i + 1) % DIFF_SENSE_NODE) == 0) {
-				count = snprintf(temp_buf, all_str_len, "\n");
+				count = scnprintf(temp_buf, all_str_len, "\n");
 				all_str_len -= count;
 				temp_buf += count;
 			}
 		}
-		count = snprintf(temp_buf, all_str_len, "\n");
+		count = scnprintf(temp_buf, all_str_len, "\n");
 		all_str_len -= count;
 		temp_buf += count;
 
 		return (temp_buf - buf);
 	}
 
-	if (ret > 0) {
-		memcpy(buf, pdata->diff_data, sizeof(struct xiaomi_diff_data));
-	}
+	memcpy(buf, pdata->diff_data, sizeof(struct xiaomi_diff_data));
 
 	return sizeof(struct xiaomi_diff_data);
 }
@@ -521,13 +521,20 @@ static ssize_t xiaomi_partial_diff_data_store(struct device *dev,
 	struct xiaomi_touch_pdata *pdata = dev_get_drvdata(dev);
 	int command = -1;
 
-	sscanf(buf, "%d", &command);
+	if (!pdata)
+		return -ENODEV;
+
+	if (kstrtoint(buf, 10, &command))
+		return -EINVAL;
+
 	MI_TOUCH_LOGE(1, "[xiaomi] command is: %d", command);
 
 	if (command == 0)
 		pdata->debug_roi_flag = false;
 	else if (command == 1)
 		pdata->debug_roi_flag = true;
+	else
+		return -EINVAL;
 
 	return count;
 }

@@ -29,16 +29,21 @@
 #include <linux/slab.h>
 #include <linux/uaccess.h>
 
+#define UID_HASH_BITS	10
+DECLARE_HASHTABLE(hash_table, UID_HASH_BITS);
+
+static DEFINE_RT_MUTEX(uid_lock);
+
+#ifdef CONFIG_XIAOMI_MIUI
 #ifndef SYSTEM_UID
 #define SYSTEM_UID 1000
 #endif
+#define MAX_SYS_APP_ENTRIES 1024
 
-#define UID_HASH_BITS	10
-DECLARE_HASHTABLE(hash_table, UID_HASH_BITS);
-DECLARE_HASHTABLE(app_hash_table, UID_HASH_BITS);
-
-static DEFINE_RT_MUTEX(uid_lock);
+static DECLARE_HASHTABLE(app_hash_table, UID_HASH_BITS);
 static DEFINE_RT_MUTEX(pid_lock);
+static unsigned int sys_app_entry_count;
+#endif
 static struct proc_dir_entry *cpu_parent;
 static struct proc_dir_entry *io_parent;
 static struct proc_dir_entry *proc_parent;
@@ -83,6 +88,7 @@ struct uid_entry {
 #endif
 };
 
+#ifdef CONFIG_XIAOMI_MIUI
 struct pid_entry {
 	u64 hash_code;
 	char package[MAX_TASK_COMM_LEN];
@@ -98,7 +104,7 @@ struct pid_entry {
  * simple hash function for a string,
  * http://www.cse.yorku.ca/~oz/hash.html
  */
-u64 hash_string(const char *str)
+static u64 hash_string(const char *str)
 {
 	u64 hash = 5381;
 	int c;
@@ -108,6 +114,7 @@ u64 hash_string(const char *str)
 
 	return hash;
 }
+#endif
 
 static u64 compute_write_bytes(struct task_struct *task)
 {
@@ -360,12 +367,14 @@ static struct uid_entry *find_or_register_uid(uid_t uid)
 	return uid_entry;
 }
 
-static struct pid_entry *find_pid_entry(u64 hash_code)
+#ifdef CONFIG_XIAOMI_MIUI
+static struct pid_entry *find_pid_entry(u64 hash_code, const char *package)
 {
 	struct pid_entry *pid_entry;
 
 	hash_for_each_possible(app_hash_table, pid_entry, hash, hash_code) {
-		if (pid_entry->hash_code == hash_code)
+		if (pid_entry->hash_code == hash_code &&
+		    !strcmp(pid_entry->package, package))
 			return pid_entry;
 	}
 	return NULL;
@@ -376,21 +385,26 @@ static struct pid_entry *find_or_register_pid(u64 hash_code,
 {
 	struct pid_entry *pid_entry;
 
-	pid_entry = find_pid_entry(hash_code);
+	pid_entry = find_pid_entry(hash_code, package);
 	if (pid_entry)
 		return pid_entry;
+
+	if (sys_app_entry_count >= MAX_SYS_APP_ENTRIES)
+		return NULL;
 
 	pid_entry = kzalloc(sizeof(struct pid_entry), GFP_ATOMIC);
 	if (!pid_entry)
 		return NULL;
 
-	strcpy(pid_entry->package, package);
-	pid_entry->hash_code = hash_string(pid_entry->package);
+	strscpy(pid_entry->package, package, sizeof(pid_entry->package));
+	pid_entry->hash_code = hash_code;
 	pid_entry->pid = pid;
 	hash_add(app_hash_table, &pid_entry->hash, hash_code);
+	sys_app_entry_count++;
 
 	return pid_entry;
 }
+#endif
 
 static int uid_cputime_show(struct seq_file *m, void *v)
 {
@@ -455,6 +469,7 @@ static const struct file_operations uid_cputime_fops = {
 	.release	= single_release,
 };
 
+#ifdef CONFIG_XIAOMI_MIUI
 static int sys_app_cputime_show(struct seq_file *m, void *v)
 {
 	struct pid_entry *pid_entry = NULL;
@@ -477,27 +492,28 @@ static int sys_app_cputime_show(struct seq_file *m, void *v)
 		pid_entry->active_utime = 0;
 	}
 
+	pid_entry = NULL;
 	read_lock(&tasklist_lock);
 	do_each_thread(temp, task) {
 		uid = from_kuid_munged(user_ns, task_uid(task));
-		package_name = task->group_leader->comm;
+		if (uid != SYSTEM_UID)
+			continue;
+		package_name = task->group_leader ?
+			task->group_leader->comm : task->comm;
 		tmp_hash = hash_string(package_name);
 		pid = task->tgid;
-		if (uid == SYSTEM_UID) {
-			if (!pid_entry || pid_entry->hash_code != tmp_hash)
-				pid_entry = find_or_register_pid(tmp_hash,
-							package_name, pid);
-			if (!pid_entry) {
-				read_unlock(&tasklist_lock);
-				rt_mutex_unlock(&pid_lock);
-				pr_err("%s: failed to the pid_entry for pid %d\n",
-					__func__, pid);
-				break;
-			}
-			task_cputime_adjusted(task, &utime, &stime);
-			pid_entry->active_utime += utime;
-			pid_entry->active_stime += stime;
+		if (!pid_entry || pid_entry->hash_code != tmp_hash ||
+		    strcmp(pid_entry->package, package_name))
+			pid_entry = find_or_register_pid(tmp_hash,
+						package_name, pid);
+		if (!pid_entry) {
+			pr_err_ratelimited("%s: failed to find pid_entry for pid %d\n",
+				__func__, pid);
+			continue;
 		}
+		task_cputime_adjusted(task, &utime, &stime);
+		pid_entry->active_utime += utime;
+		pid_entry->active_stime += stime;
 	} while_each_thread(temp, task);
 	read_unlock(&tasklist_lock);
 	sum_utime = 0;
@@ -529,6 +545,7 @@ static const struct file_operations sys_app_cputime_fops = {
 	.llseek		= seq_lseek,
 	.release	= single_release,
 };
+#endif
 
 static int uid_remove_open(struct inode *inode, struct file *file)
 {
@@ -772,10 +789,6 @@ static int process_notifier(struct notifier_block *self,
 	struct uid_entry *uid_entry;
 	u64 utime, stime;
 	uid_t uid;
-	pid_t pid;
-	u64 tmp_hash;
-	struct pid_entry *pid_entry;
-	const char *package_name;
 
 	if (!task)
 		return NOTIFY_OK;
@@ -794,26 +807,26 @@ static int process_notifier(struct notifier_block *self,
 
 	add_uid_io_stats(uid_entry, task, UID_STATE_DEAD_TASKS);
 
-	rt_mutex_lock(&pid_lock);
-	uid = from_kuid_munged(current_user_ns(), task_uid(task));
-	pid = task->tgid;
-
+#ifdef CONFIG_XIAOMI_MIUI
 	if (uid == SYSTEM_UID) {
-		package_name = task->group_leader->comm;
-		tmp_hash = hash_string(package_name);
+		pid_t pid = task->tgid;
+		const char *package_name = task->group_leader ?
+			task->group_leader->comm : task->comm;
+		u64 tmp_hash = hash_string(package_name);
+		struct pid_entry *pid_entry;
+
+		rt_mutex_lock(&pid_lock);
 		pid_entry = find_or_register_pid(tmp_hash, package_name, pid);
 		if (!pid_entry) {
-			pr_err("%s: failed to find pid %d\n",
-				__func__, task->tgid);
-			goto pid_exit;
+			pr_err_ratelimited("%s: failed to find pid %d\n",
+				__func__, pid);
+		} else {
+			pid_entry->utime += utime;
+			pid_entry->stime += stime;
 		}
-
-		pid_entry->utime += utime;
-		pid_entry->stime += stime;
+		rt_mutex_unlock(&pid_lock);
 	}
-
-pid_exit:
-	rt_mutex_unlock(&pid_lock);
+#endif
 
 exit:
 	rt_mutex_unlock(&uid_lock);
@@ -827,7 +840,9 @@ static struct notifier_block process_notifier_block = {
 static int __init proc_uid_sys_stats_init(void)
 {
 	hash_init(hash_table);
+#ifdef CONFIG_XIAOMI_MIUI
 	hash_init(app_hash_table);
+#endif
 
 	cpu_parent = proc_mkdir("uid_cputime", NULL);
 	if (!cpu_parent) {
@@ -840,8 +855,10 @@ static int __init proc_uid_sys_stats_init(void)
 		&uid_remove_fops, NULL);
 	proc_create_data("show_uid_stat", 0444, cpu_parent,
 		&uid_cputime_fops, NULL);
+#ifdef CONFIG_XIAOMI_MIUI
 	proc_create_data("show_sys_app_stat", 0444, cpu_parent,
 		&sys_app_cputime_fops, NULL);
+#endif
 
 	io_parent = proc_mkdir("uid_io", NULL);
 	if (!io_parent) {

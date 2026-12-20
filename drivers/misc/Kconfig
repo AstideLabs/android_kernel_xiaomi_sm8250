@@ -638,6 +638,12 @@ config SPI_XIAOMI_TP
 	help
 	  Say Y if want use xiaomi touch panel.
 
+config MMHARDWARE_OTHER_DETECTION
+	bool "MMHARDWARE_OTHER_DETECTION"
+	default n
+	help
+	  Say Y here if you want to enable mmhardware other detection.
+
 source "drivers/misc/c2port/Kconfig"
 source "drivers/misc/eeprom/Kconfig"
 source "drivers/misc/cb710/Kconfig"

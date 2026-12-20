@@ -80,3 +80,4 @@ obj-y                           += qrc/
 obj-$(CONFIG_KINECTICS_XR_NORDIC) += kxrctrl/
 
 obj-$(CONFIG_SPI_XIAOMI_TP)	+= spi-xiaomi-tp.o
+obj-$(CONFIG_MMHARDWARE_OTHER_DETECTION) += mmhardware_others.o

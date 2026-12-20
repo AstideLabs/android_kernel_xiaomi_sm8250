@@ -1179,7 +1179,7 @@ config REGULATOR_PM8008
 	  PMIC.
 
 config I2C_RETRY
-	bool "Stub Regulator"
+	bool "PM8008/PMIC I2C retry support"
 	help
 	  This help control I2C retry functions
 

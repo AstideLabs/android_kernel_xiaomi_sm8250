@@ -1061,13 +1061,14 @@ static struct dma_buf *ion_alloc_dmabuf(size_t len, unsigned int heap_id_mask,
 
 	down_read(&dev->lock);
 	plist_for_each_entry(heap, &dev->heaps, node) {
-        if ((1 << heap->id) & (1 << ION_CAMERA_HEAP_ID))
+		if ((1 << heap->id) & (1 << ION_CAMERA_HEAP_ID))
 			camera_heap_found = true;
-    }
+	}
 	up_read(&dev->lock);
 
 	get_task_comm(task_comm, current->group_leader);
-	if (strstr(task_comm, "provider@") || strstr(task_comm, ".android.camera")) {
+	if (strnstr(task_comm, "provider@", sizeof(task_comm)) ||
+	    strnstr(task_comm, ".android.camera", sizeof(task_comm))) {
 		if ((heap_id_mask == system_heap_id || heap_id_mask == system_heap_id1) && camera_heap_found == true)
 			heap_id_mask = 1 << ION_CAMERA_HEAP_ID;
 	}
